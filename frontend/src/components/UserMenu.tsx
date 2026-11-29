@@ -45,6 +45,16 @@ interface UserMenuProps {
    * (owner, 2026-11-13 — a link, not a tree).
    */
   accountLinks?: UserMenuLink[];
+  /**
+   * Row 457 (audit #21, owner agreed 2026-11-29): shortcuts
+   * to the SITE sections members reach for most — Modules,
+   * My shop, Public profile — directly under the Site
+   * settings link, so they no longer mean digging through
+   * Settings. The app builds the list from the same section
+   * gates Settings itself uses, so each entry shows only to
+   * the accounts it applies to.
+   */
+  shortcutLinks?: UserMenuLink[];
   /** Operators also get their Admin door here (as before). */
   adminPath?: string | null;
   /**
@@ -84,6 +94,7 @@ export function UserMenu({
   user,
   onLogout,
   accountLinks = [],
+  shortcutLinks = [],
   adminPath,
   railPinned,
   onToggleRailPin,
@@ -154,6 +165,7 @@ export function UserMenu({
         : 120 +
           estimateMenuHeight(
             accountLinks.length +
+              shortcutLinks.length +
               (adminPath ? 1 : 0) +
               (onToggleRailPin ? 1 : 0) +
               2,
@@ -373,6 +385,17 @@ export function UserMenu({
           >
             {t("shell.siteSettings")}
           </Link>
+          {shortcutLinks.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              className="tv-menu-item"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              {link.label}
+            </Link>
+          ))}
           {accountLinks.map((link) => (
             <Link
               key={link.path}

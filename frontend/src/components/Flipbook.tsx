@@ -228,10 +228,16 @@ export function Flipbook({
       }
       if (e.key === "ArrowRight") goTo(page + 1);
       if (e.key === "ArrowLeft") goTo(page - 1);
+      // Row 455 (audit #23, owner agreed 2026-11-29): Escape
+      // closes the reader, like every other overlay on the
+      // site. (In fullscreen the browser takes the first
+      // Escape to leave fullscreen — the standard seat —
+      // and this handler closes the embedded reader.)
+      if (e.key === "Escape") onClose?.();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, goTo]);
+  }, [page, goTo, onClose]);
 
   // Row 373 (2026-11-25): the strip NEVER moves on a page
   // change. The old "keep the picked thumbnail in view"
@@ -258,11 +264,19 @@ export function Flipbook({
     st: number;
   } | null>(null);
   const [panning, setPanning] = useState(false);
+  // Row 455 (audit #23): a press that begins on the stage's
+  // own dark margin (not the page, not a control) and ends
+  // without ever becoming a pan is a margin click — it
+  // closes the reader, like the margin of every other
+  // overlay on the site.
+  const marginPressRef = useRef(false);
   const onStagePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    marginPressRef.current = false;
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest("button")) return;
     const stage = stageRef.current;
     if (!stage) return;
+    marginPressRef.current = e.target === stage;
     panRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -282,7 +296,15 @@ export function Flipbook({
   };
   const endPan = () => {
     panRef.current = null;
+    marginPressRef.current = false;
     setPanning(false);
+  };
+  const onStagePointerUp = () => {
+    // Row 455: release of a margin press that never panned
+    // is a margin click — close. A real pan (the press
+    // moved) never closes.
+    if (marginPressRef.current && !panning) onClose?.();
+    endPan();
   };
 
   // Row 373: the thumbnail strip drags sideways — press and
@@ -392,7 +414,7 @@ export function Flipbook({
         ref={stageRef}
         onPointerDown={onStagePointerDown}
         onPointerMove={onStagePointerMove}
-        onPointerUp={endPan}
+        onPointerUp={onStagePointerUp}
         onPointerCancel={endPan}
         onPointerLeave={endPan}
       >

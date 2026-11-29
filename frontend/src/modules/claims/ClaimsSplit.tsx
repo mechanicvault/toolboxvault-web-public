@@ -56,6 +56,13 @@ const STAGES = [
  *  way back. */
 function stageIndex(status: ClaimStatus): number {
   switch (status) {
+    // Row 451 (owner, 2026-11-29): an unfiled claim has not
+    // reached the Reported stage — no stage is current, so
+    // the tracker agrees with the pill ("Broken — nothing
+    // filed yet") instead of marking Reported as where the
+    // claim sits.
+    case "not_reported":
+      return -1;
     case "reported":
       return 0;
     case "waiting_on_agent":

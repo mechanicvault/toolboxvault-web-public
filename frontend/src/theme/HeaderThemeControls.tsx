@@ -4,7 +4,6 @@ import { ChevronDownIcon } from "../components/icons";
 
 import { ACCENT_DOTS } from "./AccentDots";
 import { HeaderThemeSwitch } from "./HeaderThemeSwitch";
-import { OpenAiBulb } from "./OpenAiBulb";
 import { useTheme } from "./ThemeContext";
 
 /**
@@ -126,11 +125,6 @@ export function HeaderThemeControls() {
       >
         <ChevronDownIcon size={17} />
       </button>
-      {/* Row 399 (owner, 2026-11-26): the API bulb moves to
-       * the RIGHT of the color-picker arrow — the cluster
-       * reads THEME · toggle · color picker · bulb. It used
-       * to sit at the far left of the label. */}
-      <OpenAiBulb />
       {open && (
         <div
           className="tv-menu tv-theme-menu"

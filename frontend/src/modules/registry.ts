@@ -298,13 +298,16 @@ export const MODULES: FrontendModule[] = [
     element: lazy(() => import("./support/ContactConfirmPage")),
   },
   {
+    // Row 454: the /account page itself is removed (it
+    // duplicated Settings → Profile); the address remains as
+    // a redirect alias so stale pointers land in Settings.
     name: "core-account",
     path: "/account",
     label: "Account",
     navOrder: 92,
     groups: ALL_ACCOUNT_TYPES,
     showInNav: false,
-    element: lazy(() => import("./core/auth/AccountPage")),
+    element: lazy(() => import("./core/auth/AccountRedirect")),
   },
   {
     name: "core-auth-callback",

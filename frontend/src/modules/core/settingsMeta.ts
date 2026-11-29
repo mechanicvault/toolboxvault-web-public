@@ -37,6 +37,15 @@ export interface SettingsSectionMeta {
    * Multi-group accounts (a mechanic who also deals) keep them:
    * the mechanic/shop side of their life uses both. */
   dealerExcluded?: boolean;
+  /** Only accounts holding the mechanic or the shop group see
+   * this one (audit #20, owner agreed 2026-11-29): sections
+   * about the account's own tools, shop and insurance belong
+   * to the accounts that have them — a dealer-only account
+   * has no insurer of its own to record and no shop to belong
+   * to, and an insurer-only account has neither either.
+   * Multi-group accounts keep them (a mechanic who also
+   * deals still insures his tools). */
+  mechanicOrShopOnly?: boolean;
   /** Only accounts holding the shop_company group see this one. */
   shopOnly?: boolean;
   /** Only accounts holding the insurance group see this one. */
@@ -111,6 +120,12 @@ export function sectionVisibleFor(
 ): boolean {
   if (section.dealerOnly && !accountTypes.includes("tool_dealer")) return false;
   if (section.dealerExcluded && isDealerOnlyAccount(accountTypes)) return false;
+  if (
+    section.mechanicOrShopOnly &&
+    !accountTypes.includes("mechanic_technician") &&
+    !accountTypes.includes("shop_company")
+  )
+    return false;
   if (section.shopOnly && !accountTypes.includes("shop_company")) return false;
   if (section.insuranceOnly && !accountTypes.includes("insurance")) return false;
   if (section.module && modules && !modules.has(section.module)) return false;
@@ -133,7 +148,7 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   { id: "setup", label: "Account setup", group: "account", bare: true },
   { id: "security", label: "Security & sessions", group: "account", bare: true },
   { id: "billing", label: "Plan & billing", group: "account" },
-  { id: "insurance", label: "My Insurance", group: "account" },
+  { id: "insurance", label: "My Insurance", group: "account", mechanicOrShopOnly: true },
   { id: "redeem", label: "Redeem & referrals", group: "account" },
   { id: "history", label: "History & restore", group: "account" },
   // Import matching is Inventory's matching rules (its component
@@ -194,7 +209,10 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
   // Wave 3: the shop crew (owner side), the employee's own shop
   // view, and the insurer profile — each gated to its group.
   { id: "crew", label: "My crew", group: "site", shopOnly: true },
-  { id: "my-shop", label: "My shop", group: "site", dealerExcluded: true },
+  // My shop follows the mechanic/shop groups (audit #20):
+  // the mechanicOrShopOnly gate covers the old dealer-only
+  // exclusion too — a dealer-only account holds neither group.
+  { id: "my-shop", label: "My shop", group: "site", mechanicOrShopOnly: true },
   { id: "insurer-profile", label: "Insurer profile", group: "site", insuranceOnly: true },
   { id: "public-profile", label: "Public profile & contact", group: "site", bare: true },
   { id: "notifications", label: "Notifications", group: "site", bare: true, movedHome: true },

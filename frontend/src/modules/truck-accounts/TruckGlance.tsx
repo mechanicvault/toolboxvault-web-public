@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Panel } from "../../components";
+import { ChevronDownIcon } from "../../components/icons";
 import { useT } from "../../i18n/LocaleContext";
 import { displayDate, money } from "../inventory/format";
 import { listAccounts } from "./api";
@@ -9,18 +10,21 @@ import type { TruckAccount } from "./types";
 import "./truck.css";
 
 /**
- * "Your tabs at a glance" — the retired standalone Truck
- * Accounts page's overview panel, rehomed on the Dealers
- * page (owner order, 2026-11-17: the standalone page is
- * retired; everything it held lives under the agent
- * window). ONE ROW PER AGENT the user owes — his total
- * across every open tab he holds, the next payment coming
- * due, and his plan. A row opens that agent's company panel
- * on its Truck section with the account's workbench open —
- * the agent window is the account's home now. The needs-
- * attention chips ride on top, and the self-kept open door
- * sits under the list. Renders nothing when the user owes
- * on no account.
+ * "Truck Accounts" (renamed by row 459, owner 2026-11-29;
+ * it was "Your tabs at a glance") — the retired standalone
+ * Truck Accounts page's overview panel, rehomed on the
+ * Dealers page (owner order, 2026-11-17: the standalone
+ * page is retired; everything it held lives under the
+ * agent window). ONE ROW PER AGENT the user owes — his
+ * total across every open tab he holds, the next payment
+ * coming due, and his plan. A row opens that agent's
+ * company panel on its Truck section with the account's
+ * workbench open — the agent window is the account's home
+ * now. The needs-attention chips ride on top, and the
+ * self-kept open door sits under the list. Renders nothing
+ * when the user owes on no account. Row 459: the panel is
+ * collapsible — the header's chevron toggles it open or
+ * closed to save screen space, and the choice persists.
  */
 
 const STATUS_ORDER: Record<TruckAccount["status"], number> = {
@@ -34,6 +38,24 @@ export default function TruckGlance() {
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<TruckAccount[] | null>(null);
   const [selfOpen, setSelfOpen] = useState(false);
+  // Row 459: the collapse toggle — open by default, and the
+  // user's choice persists across visits.
+  const [glanceOpen, setGlanceOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("tv-truck-glance") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggleGlance = () =>
+    setGlanceOpen((v) => {
+      try {
+        localStorage.setItem("tv-truck-glance", v ? "0" : "1");
+      } catch {
+        /* private mode — the toggle still works for the visit */
+      }
+      return !v;
+    });
 
   const refresh = useCallback(() => {
     listAccounts()
@@ -163,7 +185,30 @@ export default function TruckGlance() {
 
   return (
     <div className="tv-truck-glance-wrap" id="truck-glance">
-      <Panel title={t("truck.glanceTitle")} variant="accent-edge">
+      <Panel
+        title={t("truck.glanceTitle")}
+        variant="accent-edge"
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            aria-expanded={glanceOpen}
+            aria-label={t(glanceOpen ? "truck.glanceCollapse" : "truck.glanceExpand")}
+            title={t(glanceOpen ? "truck.glanceCollapse" : "truck.glanceExpand")}
+            onClick={toggleGlance}
+          >
+            <span
+              aria-hidden="true"
+              className={`tv-truck-glance-chevron${glanceOpen ? "" : " is-closed"}`}
+            >
+              <ChevronDownIcon size={15} />
+            </span>
+          </Button>
+        }
+      >
+        {glanceOpen && (
+          <>
         {attention.length > 0 && (
           <div
             className="tv-truck-strip"
@@ -244,6 +289,8 @@ export default function TruckGlance() {
             {t("truck.openSelfKept")}
           </Button>
         </p>
+          </>
+        )}
       </Panel>
       <SelfOpenModal
         open={selfOpen}

@@ -75,12 +75,12 @@ export function ItemStatusPill({
 
   let tone: BadgeTone = "success";
   let label = t("inventory.status.available");
-  // Row 419 (owner, 2026-11-26): the pill FILLS for the states
-  // that must catch the eye — bright red while the item is
-  // unavailable (lost, stolen, broken, sent out, overdue),
-  // amber while it is lent out. Available / For sale / Sold /
-  // Replaced keep the stamped-metal pill.
-  let emphasis: "alert" | "caution" | undefined;
+  // Row 456 (owner, 2026-11-29) supersedes the row 419
+  // fills: the pill keeps its metal face and wears a
+  // bevelled FRAME — red while the item is unavailable
+  // (lost, stolen, broken, sent out, overdue), amber while
+  // it is lent out, the neutral grey frame otherwise.
+  let emphasis: "alert" | "caution" | "framed" = "framed";
 
   // Sent out via the claim (merge, 2026-11-04): an open warranty
   // claim in repair means the item is out being fixed.
@@ -117,7 +117,10 @@ export function ItemStatusPill({
     tone = STANDING_TONES.replaced;
     label = t("inventory.status.replaced");
   } else if (data.checkout?.state === "checked_out") {
-    tone = data.checkout.overdue ? "danger" : "accent";
+    // Row 456: the checked-out bulb is the STATUS color
+    // (amber), never the theme accent — the accent made it
+    // read green in light mode and orange-red in dark.
+    tone = data.checkout.overdue ? "danger" : "warning";
     label = t("inventory.status.checkedOut");
     emphasis = data.checkout.overdue ? "alert" : "caution";
   } else if (forSale) {

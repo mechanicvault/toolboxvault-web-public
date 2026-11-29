@@ -6,14 +6,15 @@ interface BadgeProps {
   tone?: BadgeTone;
   /** Small status dot before the label; glows when the theme supports it. */
   dot?: boolean;
-  /** Row 419 (owner, 2026-11-26): a FILLED pill for the states
-   *  that must catch the eye — "alert" is a solid bright red,
-   *  "caution" a solid amber. The standard badge carries its
-   *  tone in a small dot on stamped metal (row 155), which the
-   *  owner called a passive indicator on the item page: an
-   *  unavailable item looked the same as an available one but
-   *  for the dot. Emphasis fills the whole pill. */
-  emphasis?: "alert" | "caution";
+  /** Row 456 (owner, 2026-11-29) supersedes the row 419
+   *  fills: an emphasized pill keeps the stamped-metal face —
+   *  never a solid fill — and carries its status in a thick
+   *  bevelled FRAME around the pill, mimicking the owner's
+   *  reference frames: "alert" is a red frame (broken, stolen,
+   *  missing, lost), "caution" an amber frame (checked out),
+   *  "framed" the neutral grey frame every other status pill
+   *  wears. The dot is a lit bulb in the status color. */
+  emphasis?: "alert" | "caution" | "framed";
   children: ReactNode;
 }
 

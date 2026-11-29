@@ -811,36 +811,121 @@ select.tv-input {
   /* The dot sits IN the metal, not on it: a pressed dimple. */
   box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.35);
 }
-/* Row 419: the emphasis fills. Theme-independent like the
- * medallion art — bright red and amber must read the same in
- * both themes — stated at each theme tier's own specificity
- * so the stamped-metal grounds never outrank them. The
- * engraved text treatment drops: filled pills take flat ink. */
-.tv-badge.tv-badge--alert,
-[data-theme="railsteel"] .tv-badge.tv-badge--alert,
+/* Row 456 (owner, 2026-11-29) — supersedes the row 419
+ * solid fills, which the owner called tacky: an emphasized
+ * status pill keeps its stamped-metal face and carries the
+ * status in a thick BEVELLED FRAME, mimicking the owner's
+ * reference frames (flat grey face, a rounded tubular rim
+ * lit from above — light catching the rim's top edge,
+ * shadow at its bottom — the face recessed under the rim's
+ * inner edge). The rim is the pill's border, painted by the
+ * border-box background layer in the status color; the
+ * face is the padding-box layer in the tier's own metal.
+ * The border grows 1px -> 3px and the padding gives the
+ * 2px back, so a framed pill is exactly the size of a
+ * plain one. Theme-independent rim colors, stated at each
+ * theme tier's own specificity with that tier's face, so
+ * the stamped-metal grounds never outrank them. */
+.tv-badge.tv-badge--alert {
+  border: 3px solid transparent;
+  padding: calc(0.18rem - 2px) calc(0.6rem - 2px);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(180deg, #f0655c, #d63a2e 55%, #a31e14) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.45),
+    inset 0 -1px 1px rgb(255 255 255 / 0.14),
+    0 1px 3px rgb(0 0 0 / 0.35);
+}
+[data-theme="railsteel"] .tv-badge.tv-badge--alert {
+  background:
+    linear-gradient(180deg, #2c2c30, #232326) padding-box,
+    linear-gradient(180deg, #f0655c, #d63a2e 55%, #a31e14) border-box;
+}
 html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--alert {
-  background: linear-gradient(180deg, #ec352c, #d9261c);
-  border-color: #a81c12;
-  color: #ffffff;
-  text-shadow: none;
-  box-shadow: 0 1px 4px rgb(217 38 28 / 0.45);
+  background:
+    linear-gradient(180deg, #f3f4f6, #e4e6ea) padding-box,
+    linear-gradient(180deg, #f0655c, #d63a2e 55%, #a31e14) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.28),
+    inset 0 -1px 1px rgb(255 255 255 / 0.5),
+    0 1px 3px rgb(0 0 0 / 0.25);
 }
-.tv-badge.tv-badge--alert .tv-badge-dot {
-  background: #ffffff;
-  box-shadow: none;
+.tv-badge.tv-badge--caution {
+  border: 3px solid transparent;
+  padding: calc(0.18rem - 2px) calc(0.6rem - 2px);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(180deg, #f8cd4e, #eda908 55%, #b97f06) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.45),
+    inset 0 -1px 1px rgb(255 255 255 / 0.14),
+    0 1px 3px rgb(0 0 0 / 0.35);
 }
-.tv-badge.tv-badge--caution,
-[data-theme="railsteel"] .tv-badge.tv-badge--caution,
+[data-theme="railsteel"] .tv-badge.tv-badge--caution {
+  background:
+    linear-gradient(180deg, #2c2c30, #232326) padding-box,
+    linear-gradient(180deg, #f8cd4e, #eda908 55%, #b97f06) border-box;
+}
 html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--caution {
-  background: linear-gradient(180deg, #f7bc1d, #eda908);
-  border-color: #b97f06;
-  color: #221a02;
-  text-shadow: none;
-  box-shadow: 0 1px 4px rgb(237 169 8 / 0.4);
+  background:
+    linear-gradient(180deg, #f3f4f6, #e4e6ea) padding-box,
+    linear-gradient(180deg, #f8cd4e, #eda908 55%, #b97f06) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.28),
+    inset 0 -1px 1px rgb(255 255 255 / 0.5),
+    0 1px 3px rgb(0 0 0 / 0.25);
+}
+/* The neutral frame: every other status pill wears the
+ * grey bevelled rim of the owner's third reference frame. */
+.tv-badge.tv-badge--framed {
+  border: 3px solid transparent;
+  padding: calc(0.18rem - 2px) calc(0.6rem - 2px);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(180deg, #aab1bb, #868d97 55%, #5d646d) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.4),
+    inset 0 -1px 1px rgb(255 255 255 / 0.14),
+    0 1px 3px rgb(0 0 0 / 0.3);
+}
+[data-theme="railsteel"] .tv-badge.tv-badge--framed {
+  background:
+    linear-gradient(180deg, #2c2c30, #232326) padding-box,
+    linear-gradient(180deg, #aab1bb, #868d97 55%, #5d646d) border-box;
+}
+html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--framed {
+  background:
+    linear-gradient(180deg, #f3f4f6, #e4e6ea) padding-box,
+    linear-gradient(180deg, #aab1bb, #868d97 55%, #5d646d) border-box;
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.22),
+    inset 0 -1px 1px rgb(255 255 255 / 0.5),
+    0 1px 3px rgb(0 0 0 / 0.22);
+}
+/* The bulb: a lit dot in the STATUS color — never the
+ * theme color — glowing, so it reads clearly on the metal
+ * face in both themes (row 456). */
+.tv-badge.tv-badge--alert .tv-badge-dot {
+  background: radial-gradient(circle at 35% 32%, #ffb3ae, #e5484d 58%, #c22f35);
+  box-shadow:
+    0 0 6px 1px rgb(229 72 77 / 0.75),
+    inset 0 -1px 1px rgb(0 0 0 / 0.3);
 }
 .tv-badge.tv-badge--caution .tv-badge-dot {
-  background: #221a02;
-  box-shadow: none;
+  background: radial-gradient(circle at 35% 32%, #ffeda6, #e8b93e 58%, #c9931a);
+  box-shadow:
+    0 0 6px 1px rgb(232 185 62 / 0.75),
+    inset 0 -1px 1px rgb(0 0 0 / 0.3);
+}
+/* The light tier pins flat tone-dot colors (row 197) at a
+ * specificity that would flatten the framed pills' bulbs —
+ * the lit bulb restated at that tier so it wins there too. */
+html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--alert .tv-badge-dot {
+  background: radial-gradient(circle at 35% 32%, #ffb3ae, #e5484d 58%, #c22f35);
+}
+html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--caution .tv-badge-dot {
+  background: radial-gradient(circle at 35% 32%, #ffeda6, #e8b93e 58%, #c9931a);
 }
 .tv-badge--accent .tv-badge-dot {
   background: var(--accent);
@@ -853,6 +938,19 @@ html[data-mode="light"][data-theme="railsteel"] .tv-badge.tv-badge--caution {
 }
 .tv-badge--danger .tv-badge-dot {
   background: var(--danger);
+}
+/* Row 456: the tone bulbs glow in their status color (the
+ * vivid values both themes read — light mode pins these
+ * same hexes for the dots in railsteel-light-brushed.css),
+ * so a status bulb is visibly lit on any background. */
+.tv-badge--success .tv-badge-dot {
+  box-shadow: 0 0 5px 0 rgb(62 207 110 / 0.55);
+}
+.tv-badge--warning .tv-badge-dot {
+  box-shadow: 0 0 5px 0 rgb(232 185 62 / 0.55);
+}
+.tv-badge--danger .tv-badge-dot {
+  box-shadow: 0 0 5px 0 rgb(229 72 77 / 0.55);
 }
 /* A badge that is itself a link (the health check's gap pills:
  * each pill flies to the exact field that fixes it). The pill

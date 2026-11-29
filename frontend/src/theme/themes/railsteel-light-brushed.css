@@ -195,20 +195,20 @@ html[data-mode="light"][data-theme="railsteel"] .tv-panel-pill[data-status="unkn
 }
 /* The header bulb (row 348) wears the same vivid tones on the
  * light theme's navy bar. */
-html[data-mode="light"][data-theme="railsteel"] .tv-header-bulb {
+html[data-mode="light"][data-theme="railsteel"] .tv-api-bulb {
   background: #e8b93e;
   box-shadow: 0 0 6px 1px rgb(232 185 62 / 0.55);
 }
-html[data-mode="light"][data-theme="railsteel"] .tv-header-bulb[data-status="ok"] {
+html[data-mode="light"][data-theme="railsteel"] .tv-api-bulb[data-status="ok"] {
   background: #3ecf6e;
   box-shadow: 0 0 6px 1px rgb(62 207 110 / 0.55);
 }
-html[data-mode="light"][data-theme="railsteel"] .tv-header-bulb[data-status="watch"],
-html[data-mode="light"][data-theme="railsteel"] .tv-header-bulb[data-status="unknown"] {
+html[data-mode="light"][data-theme="railsteel"] .tv-api-bulb[data-status="watch"],
+html[data-mode="light"][data-theme="railsteel"] .tv-api-bulb[data-status="unknown"] {
   background: #e8b93e;
   box-shadow: 0 0 6px 1px rgb(232 185 62 / 0.55);
 }
-html[data-mode="light"][data-theme="railsteel"] .tv-header-bulb[data-status="check"] {
+html[data-mode="light"][data-theme="railsteel"] .tv-api-bulb[data-status="check"] {
   background: #e5484d;
   box-shadow: 0 0 8px 2px rgb(229 72 77 / 0.55);
 }

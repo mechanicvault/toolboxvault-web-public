@@ -4,9 +4,12 @@ import { api } from "../lib/api";
 import { useAuth } from "../modules/core/AuthContext";
 
 /**
- * THE HEADER BULB (owner, sheet row 348, 2026-11-24): a
- * permanent glowing bulb in the header, immediately left of
- * the "Theme" label, with NO label of its own. It renders for
+ * THE API BULB (owner, sheet row 348, 2026-11-24; moved by
+ * row 458, 2026-11-29): a permanent glowing bulb with NO
+ * label of its own. It began in the header (rows 348/399);
+ * row 458 takes it out of the header — it "just doesn't
+ * look right there" — and seats it on the left rail's Home
+ * button, immediately after the word Home. It renders for
  * EVERY logged-in account — "anyone can see it, but no one
  * will know what it is, it is essentially just a glowing bulb
  * to everyone except me" — and never for signed-out visitors.
@@ -40,5 +43,5 @@ export function OpenAiBulb() {
   }, [user]);
 
   if (!user) return null;
-  return <span className="tv-header-bulb" data-status={status} aria-hidden="true" />;
+  return <span className="tv-api-bulb" data-status={status} aria-hidden="true" />;
 }

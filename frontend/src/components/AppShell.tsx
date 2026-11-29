@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useT } from "../i18n/LocaleContext";
 import { SIDE_PANEL_ENABLED } from "../lib/shellFlags";
 import { HeaderThemeControls } from "../theme/HeaderThemeControls";
+import { OpenAiBulb } from "../theme/OpenAiBulb";
 import { AppStoreBar } from "./AppStoreBar";
 import { ConstructionBanner } from "./ConstructionBanner";
 import { HeaderCluster } from "./HeaderCluster";
@@ -436,6 +437,12 @@ export function AppShell({
                 >
                   {icon}
                   {label}
+                  {/* Row 458 (owner, 2026-11-29): the API
+                   * token status bulb leaves the header and
+                   * sits on the Home button, immediately
+                   * after the word Home — same bulb, same
+                   * status, new seat. */}
+                  {item.path === "/" && <OpenAiBulb />}
                   {badge}
                   {alertBadge}
                 </NavLink>

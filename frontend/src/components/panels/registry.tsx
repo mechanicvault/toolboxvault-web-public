@@ -102,7 +102,6 @@ export const PANEL_ENTRIES: PanelEntry[] = [
  *  completion gate and the public/legal pages. Unknown routes
  *  (the 404 page) also resolve to no panel. */
 const PANEL_LESS_PREFIXES = [
-  "/account",
   "/choose-group",
   "/choose-username",
   "/terms",

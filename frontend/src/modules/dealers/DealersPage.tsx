@@ -385,7 +385,6 @@ export default function DealersPage() {
         <SectionPageHeader
           thumb={<HeaderArt name="dealers" />}
           title={t("dealers.title")}
-          subtitle={t("dealers.subtitle")}
           facts={facts}
           actions={
             <SettingsActionsMenu
@@ -402,15 +401,20 @@ export default function DealersPage() {
               settingsLabel={t("shell.settings")}
             />
           }
+          body={
+            /* Row 459 (owner, 2026-11-29): the header's
+               description text is gone, the stats ride
+               directly under the title, and the week strip
+               (row 288's seven route-day boxes, one row)
+               moves INTO the header panel, into the band
+               the stats' old lower seat vacated — the body
+               slot renders inside the header panel, under
+               the facts. */
+            <WeekRouteStrip preferred={preferred} />
+          }
         />
 
         {error && <Alert tone="danger">{error}</Alert>}
-
-        {/* Row 288 (owner, 2026-11-22): the week strip rides
-            directly under the header — seven day boxes,
-            Monday to Sunday, each showing the agent stopping
-            that day and the payment due that week. */}
-        <WeekRouteStrip preferred={preferred} />
 
         {/* The glance is the truck module's own panel; seats
             without the module never mount it, so its accounts

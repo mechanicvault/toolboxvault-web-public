@@ -20,7 +20,7 @@ export const STATUS_LABELS: Record<ClaimStatus, string> = {
   // Ryan's warranty words (2026-11-05) — the screens render the
   // i18n twins of these (claims.status.*); this record is the
   // English fallback vocabulary.
-  not_reported: "Broken, not reported",
+  not_reported: "Broken — nothing filed yet",
   reported: "Broken, Reported",
   waiting_on_agent: "Waiting on agent",
   waiting_on_parts: "Waiting on replacement parts",

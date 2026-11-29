@@ -2881,14 +2881,15 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
   white-space: nowrap;
   margin-right: var(--space-1);
 }
-/* The header bulb (owner, sheet row 348): a small glowing
- * dot seated immediately left of the Theme label, no label of
- * its own, shown to every logged-in account — it means
- * nothing to anyone but the owner. Same color language as the
+/* The API bulb (owner, sheet row 348; seat moved by row
+ * 458): a small glowing dot seated immediately after the
+ * word Home on the rail's Home button, no label of its own,
+ * shown to every logged-in account — it means nothing to
+ * anyone but the owner. Same color language as the
  * System Health bulbs (row 346): green healthy, amber low or
  * unreadable, red nearly out / out of credits, each with its
  * glow. */
-[data-theme="railsteel"] .tv-header-bulb {
+[data-theme="railsteel"] .tv-api-bulb {
   flex: none;
   width: 0.55rem;
   height: 0.55rem;
@@ -2896,16 +2897,16 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
   background: var(--warning);
   box-shadow: 0 0 6px 1px var(--warning);
 }
-[data-theme="railsteel"] .tv-header-bulb[data-status="ok"] {
+[data-theme="railsteel"] .tv-api-bulb[data-status="ok"] {
   background: var(--success);
   box-shadow: 0 0 6px 1px var(--success);
 }
-[data-theme="railsteel"] .tv-header-bulb[data-status="watch"],
-[data-theme="railsteel"] .tv-header-bulb[data-status="unknown"] {
+[data-theme="railsteel"] .tv-api-bulb[data-status="watch"],
+[data-theme="railsteel"] .tv-api-bulb[data-status="unknown"] {
   background: var(--warning);
   box-shadow: 0 0 6px 1px var(--warning);
 }
-[data-theme="railsteel"] .tv-header-bulb[data-status="check"] {
+[data-theme="railsteel"] .tv-api-bulb[data-status="check"] {
   background: var(--danger);
   box-shadow: 0 0 8px 2px var(--danger);
 }

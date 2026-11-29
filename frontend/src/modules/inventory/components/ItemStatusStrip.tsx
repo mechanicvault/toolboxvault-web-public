@@ -103,9 +103,10 @@ function Entry({
   onJump,
 }: {
   tone: BadgeTone;
-  /** Row 419: the entry's pill fills — alert (bright red) for
-   *  unavailable states, caution (amber) for lent out. */
-  emphasis?: "alert" | "caution";
+  /** Row 456: the entry's pill frame — alert (red) for
+   *  unavailable states, caution (amber) for lent out; an
+   *  entry with neither wears the neutral grey frame. */
+  emphasis?: "alert" | "caution" | "framed";
   label: string;
   text?: string;
   /** A real record elsewhere (a claim) — a router link. */
@@ -115,7 +116,7 @@ function Entry({
 }) {
   const inner: ReactNode = (
     <>
-      <Badge tone={tone} dot emphasis={emphasis}>
+      <Badge tone={tone} dot emphasis={emphasis ?? "framed"}>
         {label}
       </Badge>
       {text && <span className="tv-item-status-text">{text}</span>}
@@ -307,7 +308,7 @@ export function ItemStatusStrip({
               ? "caution"
               : undefined
         }
-        tone={data.checkout.overdue ? "danger" : "accent"}
+        tone={data.checkout.overdue ? "danger" : "warning"}
         // Sweep B2-F8: one word for the state everywhere — the
         // header pill, the list pill and the Borrowing tab all say
         // "Checked out"; the strip used to say "Borrowed" for the

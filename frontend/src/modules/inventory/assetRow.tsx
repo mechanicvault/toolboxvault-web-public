@@ -20,6 +20,9 @@ export interface RowLending {
    *  as the pill's hover title (sweep B2-F6). */
   title?: string;
   tone: "accent" | "warning" | "danger";
+  /** Row 456: the pill's bevelled frame — amber while the
+   *  item is out, red once it is overdue. */
+  emphasis?: "alert" | "caution";
 }
 
 /** One item in LIST layout: a TRUE list row (list standard,
@@ -149,7 +152,7 @@ export function AssetRow({
             "Available", the same pill the item header wears —
             instead of a blank cell that could mean anything. */}
         {!inactive && !lending && item.standing === "in_service" && (
-          <Badge tone="success" dot>
+          <Badge tone="success" dot emphasis="framed">
             {t("inventory.status.available")}
           </Badge>
         )}
@@ -165,7 +168,7 @@ export function AssetRow({
           )}
         {lending && (
           <span title={lending.title ?? lending.chip} className="tv-inv-status-pillwrap">
-            <Badge tone={lending.tone} dot>
+            <Badge tone={lending.tone} dot emphasis={lending.emphasis}>
               {lending.chip}
             </Badge>
           </span>

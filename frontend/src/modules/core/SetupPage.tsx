@@ -723,9 +723,14 @@ function SetupShell() {
               <div className="tv-settings-fact">
                 <dt>{t("setup.progress.title" as never)}</dt>
                 <dd>
-                  {t("setup.progress.of" as never)
-                    .replace("{done}", String(resolved))
-                    .replace("{total}", String(steps.length))}
+                  {/* Row 452 (owner, 2026-11-29): a finished
+                      setup reads Complete — never a count of
+                      nothing ("0 of 0 done"). */}
+                  {steps.length === 0 || resolved === steps.length
+                    ? t("setup.progress.complete" as never)
+                    : t("setup.progress.of" as never)
+                        .replace("{done}", String(resolved))
+                        .replace("{total}", String(steps.length))}
                 </dd>
               </div>
             </dl>

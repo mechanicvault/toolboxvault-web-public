@@ -264,6 +264,16 @@
   min-width: 0;
 }
 
+/* Row 459: the glance panel's collapse chevron — points
+   down while the panel is open, right while it is closed. */
+.tv-truck-glance-chevron {
+  display: inline-flex;
+  transition: transform 120ms ease;
+}
+.tv-truck-glance-chevron.is-closed {
+  transform: rotate(-90deg);
+}
+
 .tv-truck-glance {
   overflow-x: auto;
   min-width: 0;

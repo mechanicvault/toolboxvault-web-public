@@ -615,7 +615,15 @@ export default function ToolListPage() {
     return {
       chip,
       title: standingText(row),
-      tone: row.overdue ? "danger" : row.state === "requested" ? "warning" : "accent",
+      // Row 456: a checked-out item's bulb is the status
+      // color (amber), never the theme accent; the pill
+      // wears the amber frame while out, red once overdue.
+      tone: row.overdue ? "danger" : "warning",
+      emphasis: row.overdue
+        ? "alert"
+        : row.state === "checked_out"
+          ? "caution"
+          : undefined,
     };
   }
 

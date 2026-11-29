@@ -181,6 +181,28 @@ function HeaderUserMenu({
             }))
           : []
       }
+      shortcutLinks={
+        user
+          ? // Row 457: the three site-section shortcuts, in
+            // menu order, filtered by the same gates the
+            // Settings page itself applies — My shop appears
+            // only where the section does, and so on.
+            (["modules", "my-shop", "public-profile"] as const)
+              .map((id) =>
+                settingsSectionsFor(
+                  "site",
+                  user.account_types,
+                  moduleIds,
+                  groupLayerWaived(user),
+                ).find((s) => s.id === id),
+              )
+              .filter((s): s is NonNullable<typeof s> => !!s)
+              .map((s) => ({
+                label: t(`settings.section.${s.id}` as never),
+                path: `/settings/${s.id}`,
+              }))
+          : []
+      }
       adminPath={
         user?.is_operator
           ? "/admin"

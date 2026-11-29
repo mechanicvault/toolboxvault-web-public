@@ -465,13 +465,19 @@ export function SetupProgressPanel({
                 .replace("{total}", String(steps.length))
         }
       />
-      <p className="tv-setup-progress-count">
-        {steps.length === 0 || done === steps.length
-          ? t("setup.progress.allDone" as never)
-          : t("setup.progress.of" as never)
-              .replace("{done}", String(done))
-              .replace("{total}", String(steps.length))}
-      </p>
+      {/* Row 452 (owner, 2026-11-29): the count line never
+          repeats the All-set sentence — the finished state's
+          one All-set seat is the page body (the wizard page)
+          or the section intro (Settings). The line carries
+          the plain count while steps exist, and renders
+          nothing when there are no steps to count. */}
+      {steps.length > 0 && (
+        <p className="tv-setup-progress-count">
+          {t("setup.progress.of" as never)
+            .replace("{done}", String(done))
+            .replace("{total}", String(steps.length))}
+        </p>
+      )}
       <ol className="tv-setup-progress-list">
         {steps.map((step) => {
           const row = (
