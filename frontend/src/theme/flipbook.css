@@ -1,0 +1,301 @@
+/* The flipbook PDF reader (sheet row 224): an in-page
+ * panel — never a full-screen page of its own — with an
+ * arrow on the left and an arrow on the right of the stage,
+ * an animated leaf turn when a page flips, and the page
+ * position in the bar underneath. Colors and radii come
+ * from the shared tokens, so the reader matches the theme
+ * in dark and light like every other panel. */
+
+.tv-flipbook {
+  display: grid;
+  gap: 0.7rem;
+}
+
+/* Row 376: the frame is the non-scrolling box around the stage.
+ * It carries the side arrows (positioned against it, so they
+ * stay in the middle of the VIEWING WINDOW while the zoomed
+ * page scrolls inside the stage) and it is the fullscreen
+ * target, so the arrows stay on screen in fullscreen too. */
+.tv-flipbook-frame {
+  position: relative;
+}
+
+.tv-flipbook-stage {
+  position: relative;
+  overflow: auto;
+  /* Row 381: the scrollbar's seat is reserved whether the
+   * bar is showing or not, so the at-rest fit never shifts
+   * when a bar appears. The zoom sizing itself no longer
+   * reads this box's client size at all — the component
+   * measures from the border box, which no scrollbar state
+   * can change (the horizontal bar flipped the client
+   * height at borderline zooms and the page shook; the
+   * gutter alone could not cover that axis). */
+  scrollbar-gutter: stable;
+  /* Row 373: the page wears a grab hand — press and drag
+   * walks the page around (the component pans the stage's
+   * scroll), the natural move once zoomed in. */
+  cursor: grab;
+  /* Row 318: a definite height, so FIT TO PAGE has a box to
+   * fit into — the whole page on screen at once. */
+  height: 76vh;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  display: grid;
+  /* Row 318: the single cell is a definite box (minmax(0,1fr)),
+   * so the page's max-width/max-height:100% resolve against
+   * the stage itself — an auto-sized row would size itself
+   * BY the page and the fit would never bind. */
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 0.5rem;
+}
+
+.tv-flipbook-frame:fullscreen {
+  background: var(--surface);
+}
+
+.tv-flipbook-frame:fullscreen .tv-flipbook-stage {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.tv-flipbook-stage.is-panning {
+  cursor: grabbing;
+}
+
+/* Row 318: at rest the page fits INSIDE the stage — both
+ * dimensions capped, aspect preserved — so a portrait page
+ * shows whole instead of filling the width and hiding its
+ * lower half below the fold (the old width:100% rule). */
+.tv-flipbook-page {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  background: #fff;
+}
+
+/* While zoomed, the component measures the fitted width
+ * and hands the stage the exact display width (fitted ×
+ * zoom) as --tv-page-w; the stage scrolls to pan. */
+.tv-flipbook-stage.is-zoomed .tv-flipbook-page {
+  width: var(--tv-page-w);
+  max-width: none;
+  max-height: none;
+}
+
+/* Row 318: a zoomed page anchors to the stage's start, so
+ * panning reaches every edge — a CENTERED oversized page
+ * overflows the top/left past the scroll origin and that
+ * part could never be scrolled into view. The auto margin
+ * keeps the page centered on any axis where it still fits
+ * (auto margins absorb the slack, and collapse to 0 on an
+ * axis where the page overflows). */
+.tv-flipbook-stage.is-zoomed {
+  place-items: start start;
+}
+
+.tv-flipbook-stage.is-zoomed .tv-flipbook-page {
+  margin: auto;
+}
+
+/* Row 320 (2026-11-23): the turning-leaf animation is
+ * gone on Ryan's word — page changes are a plain swap, so
+ * no leaf, keyframes, or 3D stage rules remain. */
+
+/* The side arrows: round seats pinned to the FRAME's left and
+ * right edges at its vertical middle (row 376 — the frame never
+ * scrolls, so the arrows hold the middle of the viewing window
+ * at any zoom and pan), wearing the standard highlight on hover
+ * and dimming honestly at the ends of the book. */
+.tv-flip-arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 4;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1.7rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.tv-flip-arrow--prev {
+  left: 0.7rem;
+}
+
+.tv-flip-arrow--next {
+  right: 0.7rem;
+}
+
+.tv-flip-arrow:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 8px 22px color-mix(in srgb, var(--accent) 35%, transparent);
+  transform: translateY(-1px);
+}
+
+.tv-flip-arrow:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.tv-flip-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+
+.tv-flipbook-missing {
+  display: grid;
+  gap: 0.5rem;
+  place-items: center;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+}
+
+.tv-flipbook-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.tv-flipbook-count {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tv-flipbook-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tv-flipbook-jump-label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.tv-flipbook-jump-input {
+  width: 4.2rem;
+}
+
+.tv-flipbook-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+/* Row 373: the zoom scroll bar — a slider riding the
+ * shared accent, wide enough to drag in fine steps. */
+.tv-flipbook-zoom-label {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.tv-flipbook-zoom-slider {
+  width: 9rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tv-flipbook-zoom-value {
+  color: var(--text);
+  font-weight: 600;
+  min-width: 3.4em;
+}
+
+.tv-flipbook-strip {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding: 0.35rem 0.15rem 0.5rem;
+  /* Row 373: the seat is one fixed height — the same
+   * height empty (count still arriving) as loaded — so
+   * the panel never grows under the reader and the stage
+   * and its arrows never shift. The strip also drags
+   * sideways (the component scrolls it), hence the hand. */
+  min-height: 7.9rem;
+  box-sizing: border-box;
+  cursor: grab;
+}
+
+.tv-flipbook-strip:active {
+  cursor: grabbing;
+}
+
+.tv-flipbook-thumb {
+  flex: 0 0 auto;
+  width: 4.6rem;
+  padding: 0.25rem;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  cursor: grab;
+  color: var(--text-muted);
+}
+
+/* Row 373: an unloaded thumbnail's placeholder fills the
+ * image's exact box, so a thumbnail's height is the same
+ * before its page arrives as after — the strip (and the
+ * panel over it) never grows as thumbnails stream in. */
+.tv-flipbook-thumbph {
+  width: 100%;
+  height: 5.4rem;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.tv-flipbook-thumb img {
+  width: 100%;
+  height: 5.4rem;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  background: #fff;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.tv-flipbook-thumb:hover {
+  border-color: var(--accent);
+}
+
+.tv-flipbook-thumb.is-active {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--text);
+}
+
+.tv-flipbook-thumbnum {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+}
