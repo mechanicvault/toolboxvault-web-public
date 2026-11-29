@@ -712,7 +712,16 @@ export default function BatteryDetailPage() {
   ) : null;
 
   return (
-    <div style={{ display: "grid", gap: "var(--spacing)" }}>
+    <div
+      style={{
+        display: "grid",
+        gap: "var(--spacing)",
+        // Row 449: same column cap as the tool/set page — an
+        // auto track sizes to the header row's max-content and
+        // the page outgrows tablet widths.
+        gridTemplateColumns: "minmax(0, 1fr)",
+      }}
+    >
       <div
         style={{
           display: "flex",

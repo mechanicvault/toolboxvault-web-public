@@ -926,7 +926,20 @@ export default function ToolDetailPage() {
           }
         />
       ) : (
-        <div style={{ display: "grid", gap: "var(--spacing)" }}>
+        <div
+          style={{
+            display: "grid",
+            gap: "var(--spacing)",
+            // Row 449: the single column is capped at the page's
+            // width (the .tv-tabs-row minmax pattern). An auto
+            // track sizes to the widest row's max-content — the
+            // header row's (photo + facts + actions on one line)
+            // — so at tablet widths the whole page grew past the
+            // screen and scrolled sideways. Capped, the header
+            // wraps inside the column instead.
+            gridTemplateColumns: "minmax(0, 1fr)",
+          }}
+        >
           {tool.active === false && (
             <Alert tone="warning">
               This tool is <strong>inactive</strong> — it's over your

@@ -3735,6 +3735,10 @@ export const es: Record<DictKey, string> = {
   "dealers.picker.batteryBadge": "Batería",
   // -- forum: admin thread delete --------------------------------
   "forum.favorite": "Favorito",
+  "forum.audience.label": "Quién puede leer este hilo",
+  "forum.audience.public": "Público — cualquiera puede leerlo",
+  "forum.audience.members": "Solo miembros",
+  "forum.audience.moderators": "Solo moderadores y superiores",
   "forum.favorited": "En favoritos",
   "forum.favorite.error": "No se pudo cambiar ese favorito.",
   "forum.deleteThread.button": "Eliminar hilo",
@@ -5616,6 +5620,7 @@ export const es: Record<DictKey, string> = {
   "inventory.drawerAutofill.failed":
     "La búsqueda no se completó: inténtelo de nuevo o agregue los cajones a mano.",
   // -- add wizard chrome (Wizard Phase 1, 2026-10-25) -----------
+  "wizard.guideToggle": "Guía",
   "wizard.forkQuestion": "¿Es una batería?",
   "wizard.forkBattery": "Sí, es una batería",
   "wizard.forkBatteryHint":

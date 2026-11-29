@@ -216,6 +216,12 @@ button.tv-item-status-entry:hover {
 .tv-item-stack {
   display: grid;
   gap: var(--spacing);
+  /* Row 449: the single column is capped at the stack's width
+   * (the .tv-tabs-row minmax pattern). An auto track sizes to
+   * the widest panel's content, so at tablet widths the panels
+   * outgrew the tab panel and the page scrolled sideways.
+   * Capped, the panels wrap inside the column instead. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Jump targets inside tabs (the status strip's anchors): keep

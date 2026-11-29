@@ -21,6 +21,7 @@ import {
   Panel,
   Select,
   TextInput,
+  Toggle,
   useDraftDirty,
   useToast,
   useUnsavedWorkGuard,
@@ -108,6 +109,26 @@ export default function ExpressWizardPage() {
   );
   const applied = useApplied(lk, setDraft);
   const [step, setStep] = useState(0);
+  // Row 450 (owner, 2026-11-29): the "How finding a tool works"
+  // guidance sits behind this toggle — the wizard opens straight
+  // at the work with the guidance hidden, and the switch in the
+  // header brings the full guidance back. The choice persists
+  // per browser, like the site's other view preferences.
+  const [showGuide, setShowGuide] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("tv-wizard-guide") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const flipGuide = (on: boolean) => {
+    setShowGuide(on);
+    try {
+      localStorage.setItem("tv-wizard-guide", on ? "1" : "0");
+    } catch {
+      /* the toggle still works for this visit */
+    }
+  };
   // Row 274 (owner, 2026-11-22): "Gather Full Tool details"
   // runs the deep lookup and, when it lands, moves the user
   // to step 2 on its own — no second click on the result.
@@ -846,6 +867,7 @@ export default function ExpressWizardPage() {
             </p>
           </div>
           <div className="lab-head-actions">
+            <Toggle checked={showGuide} onChange={flipGuide} label={t("wizard.guideToggle")} />
             <FieldPrefsButton sections={prefs.sections} onChange={prefs.setSections} defs={defs} onDefsChanged={refreshDefs} customOff={prefs.customOff} onCustomOffChange={prefs.setCustomOff} />
           </div>
         </div>
@@ -990,7 +1012,13 @@ export default function ExpressWizardPage() {
                 Row 296 (owner, 2026-11-22): it lives UNDER
                 the input fields now, rebuilt as a step
                 list — bright lead lines, readable text,
-                real spacing; no fine print. */}
+                real spacing; no fine print.
+                Row 450 (owner, 2026-11-29): the guidance is
+                behind the header's Guidance toggle — hidden
+                until the user asks for it, so the wizard
+                opens straight at the work. The full text
+                below is unchanged. */}
+            {showGuide && (
             <div className="lab-howto">
               <h3 className="lab-howto-title">How finding a tool works</h3>
               <ol className="lab-howto-steps">
@@ -1111,6 +1139,7 @@ export default function ExpressWizardPage() {
                 </li>
               </ol>
             </div>
+            )}
           </Panel>
         )}
 

@@ -72,6 +72,10 @@ export interface ForumPost {
   mine: boolean;
 }
 
+/** Row 439: who may read a thread — chosen by its moderator
+ *  author when the thread is opened. */
+export type ForumAudience = "public" | "members" | "moderators";
+
 export interface ForumThread {
   id: string;
   category_id: string;
@@ -80,6 +84,7 @@ export interface ForumThread {
   pinned: boolean;
   locked: boolean;
   held: boolean;
+  audience: ForumAudience;
   reply_count: number;
   post_count: number;
   excerpt: string;

@@ -7,6 +7,7 @@
 import { api } from "../../lib/api";
 import type {
   CommunityBlock,
+  ForumAudience,
   ForumCategory,
   ForumFavorite,
   ForumFavoriteKind,
@@ -63,6 +64,7 @@ export function createThread(body: {
   category_id: string;
   title: string;
   body: string;
+  audience?: ForumAudience;
 } & LinkRef): Promise<ForumThreadDetail> {
   return api<ForumThreadDetail>("/forum/threads", {
     method: "POST",

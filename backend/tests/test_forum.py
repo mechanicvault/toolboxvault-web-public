@@ -68,8 +68,8 @@ AUTHOR_KEYS = {
 }
 THREAD_KEYS = {
     "id", "category_id", "title", "author", "pinned", "locked",
-    "held", "reply_count", "post_count", "excerpt", "created_at",
-    "last_post_at",
+    "held", "audience", "reply_count", "post_count", "excerpt",
+    "created_at", "last_post_at",
 }
 POST_KEYS = {
     "id", "thread_id", "author", "body", "status", "removed_by",

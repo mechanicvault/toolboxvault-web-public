@@ -3799,6 +3799,10 @@ export const en = {
   "dealers.picker.batteryBadge": "Battery",
   // -- forum: admin thread delete --------------------------------
   "forum.favorite": "Favorite",
+  "forum.audience.label": "Who can read this thread",
+  "forum.audience.public": "Public — anyone can read it",
+  "forum.audience.members": "Members only",
+  "forum.audience.moderators": "Moderators and above only",
   "forum.favorited": "Favorited",
   "forum.favorite.error": "That favorite couldn't be changed.",
   "forum.deleteThread.button": "Delete thread",
@@ -5716,6 +5720,7 @@ export const en = {
   "inventory.drawerAutofill.failed":
     "The lookup didn't go through — try again, or add the drawers by hand.",
   // -- add wizard chrome (Wizard Phase 1, 2026-10-25) -----------
+  "wizard.guideToggle": "Guidance",
   "wizard.forkQuestion": "Is it a battery?",
   "wizard.forkBattery": "Yes — it's a battery",
   "wizard.forkBatteryHint":

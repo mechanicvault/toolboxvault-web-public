@@ -63,6 +63,7 @@ import {
   type LinkRef,
 } from "./api";
 import type {
+  ForumAudience,
   ForumAuthor,
   ForumCategory,
   ForumPost,
@@ -669,6 +670,12 @@ function ThreadTable({ threads }: { threads: ForumThread[] }) {
             {thread.pinned && <Badge tone="accent">Pinned</Badge>}
             {thread.locked && <Badge tone="neutral">Locked</Badge>}
             {thread.held && <Badge tone="warning">Waiting for moderation</Badge>}
+            {thread.audience === "members" && (
+              <Badge tone="neutral">{t("forum.audience.members")}</Badge>
+            )}
+            {thread.audience === "moderators" && (
+              <Badge tone="neutral">{t("forum.audience.moderators")}</Badge>
+            )}
             <Link to={`/forum/thread/${thread.id}`}>{thread.title}</Link>
           </div>
           <div role="cell">
@@ -769,6 +776,12 @@ export function RoomBody({
 }) {
   const { user } = useAuth();
   const signedIn = !!user;
+  const t = useT();
+  // Row 439: the audience choice at creation belongs to
+  // moderators (the same line the server enforces).
+  const isMod =
+    !!user &&
+    (user.is_operator || user.role === "moderator" || user.role === "community_admin");
   const navigate = useNavigate();
   const { toast } = useToast();
   const [threads, setThreads] = useState<ForumThread[] | null>(null);
@@ -776,6 +789,7 @@ export function RoomBody({
   const [showComposer, setShowComposer] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [audience, setAudience] = useState<ForumAudience>("public");
   const [link, setLink] = useState<LinkRef>({ link_type: "", link_id: null });
   const [posting, setPosting] = useState(false);
   const [gateError, setGateError] = useState<ApiError | null>(null);
@@ -806,6 +820,7 @@ export function RoomBody({
         body: body.trim(),
         link_type: link.link_type,
         link_id: link.link_id,
+        ...(isMod ? { audience } : {}),
       });
       if (thread.held) {
         toast("Your thread is waiting for moderation — it'll appear once it's released.");
@@ -847,6 +862,18 @@ export function RoomBody({
             <FormField label="Opening post">
               <TextArea value={body} onChange={(e) => setBody(e.target.value)} rows={6} />
             </FormField>
+            {isMod && (
+              <FormField label={t("forum.audience.label")}>
+                <Select
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value as ForumAudience)}
+                >
+                  <option value="public">{t("forum.audience.public")}</option>
+                  <option value="members">{t("forum.audience.members")}</option>
+                  <option value="moderators">{t("forum.audience.moderators")}</option>
+                </Select>
+              </FormField>
+            )}
             <LinkPicker value={link} onChange={setLink} signedIn={signedIn} />
             <div style={{ display: "flex", gap: "0.5rem" }}>
               <Button type="submit" disabled={posting}>
@@ -1164,6 +1191,12 @@ export function ThreadPage() {
         {thread.pinned && <Badge tone="accent">Pinned</Badge>}
         {thread.locked && <Badge tone="neutral">Locked</Badge>}
         {thread.held && <Badge tone="warning">Waiting for moderation</Badge>}
+        {thread.audience === "members" && (
+          <Badge tone="neutral">{t("forum.audience.members")}</Badge>
+        )}
+        {thread.audience === "moderators" && (
+          <Badge tone="neutral">{t("forum.audience.moderators")}</Badge>
+        )}
         <h1 style={{ margin: 0 }}>{thread.title}</h1>
         <FavoriteStar kind="thread" targetId={thread.id} signedIn={signedIn} />
       </div>

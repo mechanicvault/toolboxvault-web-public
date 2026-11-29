@@ -3,6 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -92,6 +93,7 @@ class ThreadPublic(BaseModel):
     pinned: bool
     locked: bool
     held: bool
+    audience: str
     reply_count: int
     post_count: int
     excerpt: str
@@ -109,6 +111,9 @@ class ThreadCreate(BaseModel):
     body: str = Field(default="", max_length=20000)
     link_type: str = Field(default="", max_length=20)
     link_id: uuid.UUID | None = None
+    # Row 439: honored only when the author is a moderator —
+    # the route forces "public" for everyone else.
+    audience: Literal["public", "members", "moderators"] = "public"
 
 
 class ReplyCreate(BaseModel):

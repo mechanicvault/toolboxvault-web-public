@@ -272,9 +272,28 @@ def _can_see_thread(
     viewer_id: uuid.UUID | None,
     viewer_is_mod: bool,
 ) -> bool:
+    # Row 439 audience gate (the moderator who opened the thread
+    # chose who may read it): moderators-only threads read for
+    # moderators alone, members-only threads for any signed-in
+    # member, public threads for everyone — signed out included.
+    if thread.audience == "moderators" and not viewer_is_mod:
+        return False
+    if thread.audience == "members" and viewer_id is None:
+        return False
     if not thread.held:
         return True
     return viewer_is_mod or viewer_id == thread.author_id
+
+
+def _audience_sql(viewer_class: str):
+    """The audience condition for category counts, by viewer
+    class: anonymous sees public threads only, a member adds
+    members-only threads, a moderator sees every audience."""
+    if viewer_class == "moderator":
+        return None
+    if viewer_class == "member":
+        return models.ForumThread.audience.in_(("public", "members"))
+    return models.ForumThread.audience == "public"
 
 
 def _post_visible_to(
@@ -431,27 +450,34 @@ def serialize_category(
     *,
     include_held: bool = False,
     anonymous: bool = False,
+    viewer_class: str = "member",
 ) -> dict:
+    # Row 439: counts and the latest-thread line only cover the
+    # threads this viewer class may read — a moderators-only
+    # thread never inflates a public count or leaks its title.
+    audience_cond = _audience_sql(viewer_class)
     thread_stmt = select(func.count(models.ForumThread.id)).where(
         models.ForumThread.category_id == category.id
     )
     if not include_held:
         thread_stmt = thread_stmt.where(models.ForumThread.held.is_(False))
+    if audience_cond is not None:
+        thread_stmt = thread_stmt.where(audience_cond)
     thread_count = int(db.scalar(thread_stmt) or 0)
-    post_count = int(
-        db.scalar(
-            select(func.count(models.ForumPost.id))
-            .join(
-                models.ForumThread,
-                models.ForumThread.id == models.ForumPost.thread_id,
-            )
-            .where(
-                models.ForumThread.category_id == category.id,
-                models.ForumPost.status == "visible",
-            )
+    post_stmt = (
+        select(func.count(models.ForumPost.id))
+        .join(
+            models.ForumThread,
+            models.ForumThread.id == models.ForumPost.thread_id,
         )
-        or 0
+        .where(
+            models.ForumThread.category_id == category.id,
+            models.ForumPost.status == "visible",
+        )
     )
+    if audience_cond is not None:
+        post_stmt = post_stmt.where(audience_cond)
+    post_count = int(db.scalar(post_stmt) or 0)
     latest_stmt = (
         select(models.ForumThread)
         .where(models.ForumThread.category_id == category.id)
@@ -459,6 +485,8 @@ def serialize_category(
     )
     if not include_held:
         latest_stmt = latest_stmt.where(models.ForumThread.held.is_(False))
+    if audience_cond is not None:
+        latest_stmt = latest_stmt.where(audience_cond)
     latest = db.scalars(latest_stmt.limit(1)).first()
     last_id = latest.id if latest else None
     last_title = latest.title if latest else None
@@ -521,6 +549,7 @@ def serialize_thread(
         "pinned": thread.pinned,
         "locked": thread.locked,
         "held": thread.held,
+        "audience": thread.audience,
         "reply_count": max(0, len(live) - 1),
         "post_count": len(live),
         "excerpt": excerpt,
@@ -611,9 +640,16 @@ def list_categories(
     # the forum index, the Help community tab's room lookup,
     # the public twin — so the order holds everywhere at once.
     rows.sort(key=_board_rank)
+    viewer_class = (
+        "moderator" if viewer_is_mod else "anonymous" if anonymous else "member"
+    )
     return [
         serialize_category(
-            db, row, include_held=viewer_is_mod, anonymous=anonymous
+            db,
+            row,
+            include_held=viewer_is_mod,
+            anonymous=anonymous,
+            viewer_class=viewer_class,
         )
         for row in rows
     ]
@@ -820,6 +856,8 @@ def create_thread(
     body: str,
     link_type: str = "",
     link_id: uuid.UUID | None = None,
+    audience: str = "public",
+    author_is_mod: bool = False,
 ) -> dict:
     title = (title or "").strip()
     body = (body or "").strip()
@@ -847,11 +885,17 @@ def create_thread(
         link_title, _ = _resolve_link(db, link_type, link_id)
     _check_thread_budget(db, user)
     status, flags = _screen(db, user.id, title, body)
+    # Row 439: the audience choice belongs to moderators — a
+    # non-moderator's thread is public whatever was requested,
+    # and an unknown value falls back to public.
+    if not author_is_mod or audience not in models.THREAD_AUDIENCES:
+        audience = "public"
     thread = models.ForumThread(
         category_id=category.id,
         author_id=user.id,
         title=title[:300],
         held=status == "held",
+        audience=audience,
         last_post_at=_now(),
     )
     db.add(thread)
@@ -872,7 +916,9 @@ def create_thread(
     thread.updated_at = _now()
     db.commit()
     db.refresh(thread)
-    return thread_view(db, thread.id, user.id)
+    return thread_view(
+        db, thread.id, user.id, viewer_is_mod=author_is_mod
+    )
 
 
 def _notify_reply(
@@ -1653,7 +1699,7 @@ def create_category(
     db.add(row)
     db.commit()
     db.refresh(row)
-    return serialize_category(db, row)
+    return serialize_category(db, row, viewer_class="moderator")
 
 
 def update_category(
@@ -1693,7 +1739,9 @@ def update_category(
     row.updated_at = _now()
     db.commit()
     db.refresh(row)
-    return serialize_category(db, row, include_held=True)
+    return serialize_category(
+        db, row, include_held=True, viewer_class="moderator"
+    )
 
 
 def list_all_categories(db: Session) -> list[dict]:
@@ -1704,7 +1752,12 @@ def list_all_categories(db: Session) -> list[dict]:
             )
         ).all()
     )
-    return [serialize_category(db, row, include_held=True) for row in rows]
+    return [
+        serialize_category(
+            db, row, include_held=True, viewer_class="moderator"
+        )
+        for row in rows
+    ]
 
 
 # -- export + deletion -------------------------------------------------------------------

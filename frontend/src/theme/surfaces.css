@@ -3935,6 +3935,13 @@
 .tv-setp-stack {
   display: grid;
   gap: 1.4rem;
+  /* Row 449: the single column is capped at the stack's width
+   * (the .tv-tabs-row minmax pattern). An auto track sizes to
+   * the pieces panels' content — the pieces list's column
+   * minimums — so at tablet widths the panels outgrew the tab
+   * and the page scrolled sideways. Capped, the list's own
+   * sideways scroll engages inside the panel instead. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tv-setp-lead {

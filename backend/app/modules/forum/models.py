@@ -71,6 +71,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base
 
 POST_STATUSES = ("visible", "held", "removed_author", "removed_mod")
+
+# Row 439: the audiences a thread's moderator author may choose.
+THREAD_AUDIENCES = ("public", "members", "moderators")
 LINK_TYPES = ("part", "listing")
 
 
@@ -141,6 +144,15 @@ class ForumThread(Base):
     # else until the opener is released (then it clears).
     held: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, index=True
+    )
+    # Row 439 (owner 2026-11-29): who may READ the thread — the
+    # moderator who opens a thread chooses its audience
+    # (public: everyone, signed out included; members: any
+    # signed-in member; moderators: moderator tier and above).
+    # Threads opened by anyone else are always public. The one
+    # read choke point is service._can_see_thread.
+    audience: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="public", server_default="public"
     )
     # Account-deletion tombstone for the opener's identity (the
     # thread + its replies survive; the author renders as

@@ -299,6 +299,10 @@ def create_thread(
             body=payload.body,
             link_type=payload.link_type,
             link_id=payload.link_id,
+            # Row 439: only a moderator's audience choice is
+            # honored; everyone else's thread is public.
+            audience=payload.audience if _is_mod(user) else "public",
+            author_is_mod=_is_mod(user),
         )
     except service.ForumError as exc:
         raise _as_http(exc)
