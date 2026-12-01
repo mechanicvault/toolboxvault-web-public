@@ -21,6 +21,8 @@ import "./surfaces.css";
 import "./vaultpanel.css";
 import "./header.css";
 import "./themes/railsteel-light-brushed.css";
+// Loaded last: the one-piece folder tabs override earlier panel skins.
+import "./themes/railsteel-tabs.css";
 
 /** Rail Steel conversion (Phase 1, 2026-10-23): ONE shipping theme.
  *  The Layout 2 — Steel preview Ryan picked becomes the whole design:

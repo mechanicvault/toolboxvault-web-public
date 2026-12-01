@@ -548,11 +548,13 @@ class LandingPublicView(BaseModel):
 
 
 class SignupGateView(BaseModel):
-    """The signup gate's whole public answer: is teaser mode on, and does THIS browser already
-    hold a valid unlock? Two booleans — nothing about the gate
-    code ever rides in a response."""
+    """The signup gate's whole public answer: is teaser mode on,
+    are registrations open to the public, and does THIS browser
+    already hold a valid unlock? Booleans only — nothing about
+    the gate code ever rides in a response."""
 
     teaser_mode: bool
+    registrations_open: bool
     unlocked: bool
     # Row 383: the Turnstile site key the signup form renders its
     # bot-check widget with — public by design, empty when the

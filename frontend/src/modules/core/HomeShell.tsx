@@ -42,10 +42,10 @@ import {
 } from "./homeRegistry";
 import {
   HEADER_STATS_KEY,
+  HEADER_STATS_MAX,
   HomeHeaderStats,
   defaultHeaderPicks,
 } from "./homeHeaderStats";
-import { SignupsChart } from "./SignupsChart";
 import { HeaderHealth } from "./HeaderHealth";
 import { HeaderStatsStudio } from "./homeHeaderStatsStudio";
 import {
@@ -282,12 +282,18 @@ export default function HomeShell() {
   const [headerCatalog, setHeaderCatalog] = useState<{
     available: string[];
     values: Record<string, number>;
-    // Staff only (sheet row 349): the 30-day signups series
-    // the header's mini graph draws. Absent for everyone else.
-    signups_series?: number[];
-    signups_series_start?: string;
   } | null>(null);
   const [statsPickerOpen, setStatsPickerOpen] = useState(false);
+  /* The stats studio stages its edits (owner, 2026-11-30) and
+   * registers its save action here; the popup footer's Save
+   * runs it, and closing the popup any other way discards. */
+  const studioSaveRef = useRef<(() => void) | null>(null);
+  const registerStudioSave = useCallback(
+    (fn: (() => void) | null) => {
+      studioSaveRef.current = fn;
+    },
+    [],
+  );
   const [storedRaw, setStoredRaw] = useState<StoredBlockEntry[]>([]);
   const storedRef = useRef<StoredBlockEntry[]>([]);
   storedRef.current = storedRaw;
@@ -370,8 +376,6 @@ export default function HomeShell() {
       api<{
         available: string[];
         values?: Record<string, number>;
-        signups_series?: number[];
-        signups_series_start?: string;
       }>("/core/header-stats"),
     ])
       .then(([data, catalog]) => {
@@ -393,13 +397,6 @@ export default function HomeShell() {
             catalog?.values && typeof catalog.values === "object"
               ? catalog.values
               : {},
-          signups_series: Array.isArray(catalog?.signups_series)
-            ? catalog.signups_series.filter((n) => typeof n === "number")
-            : undefined,
-          signups_series_start:
-            typeof catalog?.signups_series_start === "string"
-              ? catalog.signups_series_start
-              : undefined,
         });
         setLoadState("ready");
       })
@@ -572,18 +569,19 @@ export default function HomeShell() {
     [baseList, commit],
   );
 
-  /** The header stats' writer (Lane 3): picks + row count ride
-   *  the layout row as the "header_stats" pseudo-entry's
-   *  settings bundle — the panel/home_tip pattern, in the
-   *  store's leaf shapes ({picks: string[], rows: number}).
-   *  Saved per change, like every other shell mutation. */
+  /** The header stats' writer (Lane 3): the picks ride the
+   *  layout row as the "header_stats" pseudo-entry's settings
+   *  bundle — the panel/home_tip pattern, in the store's leaf
+   *  shape ({picks: string[]}). One row of at most six stats
+   *  (owner, 2026-11-30 — the rows setting is retired; a rows
+   *  field stored by an earlier version is simply ignored). */
   const setHeaderStats = useCallback(
-    (picks: string[], rows: 1 | 2) => {
+    (picks: string[]) => {
       const list = baseList();
       const entry: StoredBlockEntry = {
         key: HEADER_STATS_KEY,
         visible: true,
-        settings: { picks: [...picks], rows },
+        settings: { picks: [...picks] },
       };
       const at = list.findIndex((e) => e.key === HEADER_STATS_KEY);
       if (at >= 0) list[at] = entry;
@@ -781,8 +779,7 @@ export default function HomeShell() {
       : defaultHeaderPicks(headerAvailable, isDownloadsLevel)
   )
     .filter((k) => headerAvailable.includes(k))
-    .slice(0, 12);
-  const headerRows: 1 | 2 = headerSettings.rows === 2 ? 2 : 1;
+    .slice(0, HEADER_STATS_MAX);
   const statGroupLabel = (moduleId: string): string =>
     ((dicts[locale] ?? dicts.en ?? {}) as Record<string, string>)[
       `home.headerStats.group.${moduleId}` as DictKey
@@ -1382,28 +1379,6 @@ export default function HomeShell() {
       <SectionPageHeader
         thumb={<HeaderArt name="home" />}
         title={t("nav.core")}
-        headCenter={
-          /* Sheet rows 349 + 351 (owner, 2026-11-24): the
-             admin's signups graph rides the HOME title row,
-             centered in the header (row 351 moved it up from
-             the stats row). Staff only: the series only
-             exists in a staff payload. Row 447 (audit #14):
-             the chart hides until the series can draw a real
-             line — fewer than two signup days renders as one
-             flat line with a lone triangle spike that reads
-             as a glitch. The header stats themselves stay. */
-          headerCatalog?.signups_series &&
-          headerCatalog.signups_series_start &&
-          headerCatalog.signups_series.filter((v) => v > 0).length >= 2 ? (
-            <div className="tv-home-head-chart">
-              <SignupsChart
-                series={headerCatalog.signups_series}
-                startIso={headerCatalog.signups_series_start}
-                variant="header"
-              />
-            </div>
-          ) : undefined
-        }
         actions={
           <span className="tv-home-add-wrap">
             {/* Row 211 (2026-11-21): the Add-a-widget button
@@ -1948,27 +1923,36 @@ export default function HomeShell() {
             >
               {t("home.resetHome")}
             </Button>
-            <span className="tv-hstudio-autosave">
-              {t("home.headerStudio.autoSave")}
-            </span>
             <Button
-              className="tv-hstudio-done"
+              variant="ghost"
+              size="sm"
               onClick={() => setStatsPickerOpen(false)}
             >
-              {t("home.headerStudio.done")}
+              {t("home.cancel")}
+            </Button>
+            <Button
+              className="tv-hstudio-done"
+              onClick={() => {
+                studioSaveRef.current?.();
+                setStatsPickerOpen(false);
+              }}
+            >
+              {t("home.headerStudio.save")}
             </Button>
           </div>
         }
       >
-        <HeaderStatsStudio
-          picks={headerPicks}
-          rows={headerRows}
-          available={headerAvailable}
-          serverValues={headerCatalog?.values ?? {}}
-          statLabel={statLabel}
-          groupLabel={statGroupLabel}
-          onChange={setHeaderStats}
-        />
+        {statsPickerOpen ? (
+          <HeaderStatsStudio
+            picks={headerPicks}
+            available={headerAvailable}
+            serverValues={headerCatalog?.values ?? {}}
+            statLabel={statLabel}
+            groupLabel={statGroupLabel}
+            onSave={setHeaderStats}
+            registerSave={registerStudioSave}
+          />
+        ) : null}
       </Modal>
       <Modal
         open={resetConfirmOpen}

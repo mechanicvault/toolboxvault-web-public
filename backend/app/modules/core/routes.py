@@ -104,9 +104,11 @@ FORM_COOKIE = "tv-signup-form"
 def _gate_view(db: Session, request: Request) -> dict:
     """The signup door's public posture, one builder for both
     gate reads (the GET and the unlock answer): teaser mode,
-    this browser's unlock, and the Turnstile site key."""
+    whether registrations are open to the public, this
+    browser's unlock, and the Turnstile site key."""
     return {
         "teaser_mode": teaser.teaser_enabled(db),
+        "registrations_open": teaser.registrations_open(db),
         "unlocked": teaser.has_valid_unlock(request),
         "turnstile_site_key": turnstile.site_key(),
     }
@@ -173,13 +175,16 @@ def signup_unlock(
     signed 30-minute token (app.core.security) that BOTH signup
     doors check. Wrong answers are rate-limited per client IP on
     the login limiter's shape, so the short code can't be ground
-    through. With teaser mode off the door is simply open — the
-    endpoint answers unlocked and sets nothing."""
-    if not teaser.teaser_enabled(db):
-        # Teaser off: the door is open, exactly as this endpoint
-        # always answered — the view just also carries the key.
+    through. With registrations open the door needs no code at
+    all — the endpoint answers unlocked and sets nothing. (The
+    teaser switch no longer decides this: since 2026-11-30 the
+    gate follows signup.open alone.)"""
+    if teaser.registrations_open(db):
+        # Registrations open: no code needed — the view just
+        # also carries the key.
         return {
-            "teaser_mode": False,
+            "teaser_mode": teaser.teaser_enabled(db),
+            "registrations_open": True,
             "unlocked": True,
             "turnstile_site_key": turnstile.site_key(),
         }
@@ -416,14 +421,26 @@ def signup(
             ) from exc
         if not verdict:
             raise rejected
-    # The teaser gate's question (2026-10-26; OPEN SIGNUP
-    # 2026-11-09): the gate no longer refuses a no-code signup —
-    # it decides the new account's RUNG. A browser holding the
-    # signup unlock (the operator code) creates a normal account,
-    # the full site as always; without one, the account is born
-    # on the downloads level (core/tiers.py). Resolved here, at
-    # the door itself, before every other check, so the rung can
-    # never depend on anything the caller sent.
+    # The registration gate's question (2026-10-26; OPEN SIGNUP
+    # 2026-11-09; CLOSED AGAIN by the decoupling, owner order
+    # 2026-11-30): while registrations are closed, this door
+    # refuses anyone without the unlock — no account is created
+    # at any rung. A browser holding the signup unlock (the
+    # operator code) creates a normal account, the full site as
+    # always; once the operator opens registrations, everyone
+    # does. Resolved here, at the door itself, before every
+    # other check, so the answer can never depend on anything
+    # the caller sent.
+    if not teaser.signup_permitted(db, request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "signup_closed",
+                "message": "New accounts aren't open yet — the site "
+                "is still under construction. If you have an access "
+                "code, enter it on the signup page first.",
+            },
+        )
     birth_tier = teaser.signup_tier(db, request)
     # Ban check first (admin panel): a banned address gets the same
     # refusal whatever else is true of it — no existence oracle.

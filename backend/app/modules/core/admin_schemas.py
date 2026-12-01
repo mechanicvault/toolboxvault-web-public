@@ -353,6 +353,10 @@ class TeaserConfigView(BaseModel):
     like a password: set a new one to change it)."""
 
     enabled: bool = False
+    # Public registrations (decoupled from the teaser switch,
+    # owner order 2026-11-30): False = no new accounts without
+    # the gate code.
+    signup_open: bool = True
     gate_code_custom: bool = False
     # The current teaser trailer:
     # whether one is set, and its display name. The storage keys
@@ -469,6 +473,10 @@ class SettingsUpdate(BaseModel):
     # near-blank code out.
     teaser_enabled: bool | None = None
     teaser_gate_code: str | None = Field(default=None, max_length=64)
+    # Public registrations (decoupled from the teaser switch,
+    # owner order 2026-11-30): False = no new accounts without
+    # the gate code; True = open signup for everyone.
+    signup_open: bool | None = None
     # Retention window for restore (days): a week at the shortest
     # (a restore point must outlive a long weekend of regret), ten
     # years at the longest.

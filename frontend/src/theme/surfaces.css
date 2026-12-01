@@ -774,6 +774,7 @@
 .tv-home-hstats {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
 @media (max-width: 720px) {
@@ -798,6 +799,45 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Row 487 (owner, 2026-11-30): the Home header stats wear the
+ * Admin Overview tile box — the same bordered box, label and
+ * value register as .tv-panel-tile — on the owner's word with
+ * his tile screenshot as the reference, reversing the
+ * 2026-11-10 no-boxes call for this seat. Scoped to Home's
+ * stats: the other section pages keep the shared facts row,
+ * and the picker's 6-across grid above is unchanged. */
+.tv-home-hstats .tv-secpage-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.tv-home-hstats .tv-fact-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.tv-home-hstats .tv-fact-value {
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+
+/* A linked stat fills its tile like a plain one — the shared
+ * link's negative-margin hover breathing room belongs to the
+ * unboxed facts row, not to a box. */
+.tv-home-hstats .tv-fact-link {
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  width: 100%;
 }
 
 /* A pending header-stat value (sweep 10-F4): a shimmer bar in
@@ -4219,66 +4259,10 @@
   white-space: nowrap;
 }
 
-/* Signups chart seats (sheet row 349, owner 2026-11-24): the
- * chart box anchors the hover tooltip, which rides AT the
- * mouseover point — never parked as a static label elsewhere.
- * The header seat shrinks the same graph into the home
- * header's existing height; the header does not grow for it. */
-.tv-signups-chart {
-  position: relative;
-}
-
-.tv-signups-tip {
-  position: absolute;
-  z-index: 6;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 10px));
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.2rem 0.5rem;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
-}
-
-.tv-signups-tip[data-align="start"] {
-  transform: translate(-6%, calc(-100% - 10px));
-}
-
-.tv-signups-tip[data-align="end"] {
-  transform: translate(-94%, calc(-100% - 10px));
-}
-
 .tv-home-head-stats-row {
   display: flex;
   align-items: stretch;
   gap: 1.25rem;
-}
-
-.tv-home-head-chart {
-  flex: 1 1 auto;
-  min-width: 10rem;
-  max-width: 34rem;
-  height: 3.1rem;
-  align-self: center;
-}
-
-.tv-signups-chart--header {
-  height: 100%;
-}
-
-.tv-signups-chart--header .tv-panel-chart-svg {
-  height: 100%;
-  margin-top: 0;
-}
-
-@media (max-width: 60rem) {
-  .tv-home-head-chart {
-    display: none;
-  }
 }
 
 /* System Health in the home header (sheet row 350, owner

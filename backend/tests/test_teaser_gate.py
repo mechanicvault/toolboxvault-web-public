@@ -1,18 +1,18 @@
-"""Teaser mode + the signup gate (owner order, 2026-10-26;
-OPEN SIGNUP, owner order 2026-11-09).
+"""Teaser mode + the registration gate (owner order,
+2026-10-26; OPEN SIGNUP, owner order 2026-11-09; DECOUPLED,
+owner order 2026-11-30).
 
-While teaser mode is on, the gate code decides WHAT a new
-account is, at BOTH creation doors (email signup and social
-find-or-create), never just in the page: WITH the unlock (the
-code, traded for the cookie) the account is born normal — the
-full site, as the gate always granted; WITHOUT it the account
-is born on the downloads level (core/tiers.py), the limited
-rung that reaches Downloads + Help and nothing else. Signup
-itself is open — no code is needed to create the limited
-account, and a wrong code is still an honest refusal at the
-unlock endpoint, never a silent downgrade. The code itself
-must never appear in any public response. With the switch off,
-signup behaves exactly as it did before the teaser existed.
+The teaser switch seats the public front door and nothing
+else. The registration gate is its own switch (signup.open):
+while registrations are CLOSED, both creation doors (email
+signup and social find-or-create) refuse a caller without
+the unlock — no account is created at any rung — and WITH
+the unlock (the code, traded for the cookie) the account is
+born normal, the full site, as the gate always granted. A
+wrong code is an honest refusal at the unlock endpoint. The
+code itself must never appear in any public response. With
+registrations open (the code default), signup behaves
+exactly as it did before the teaser existed, teaser or not.
 """
 
 import itertools
@@ -54,6 +54,10 @@ def _teaser_on(db):
     entitlements.set_setting(db, teaser.ENABLED_KEY, True)
 
 
+def _registrations_closed(db):
+    entitlements.set_setting(db, teaser.OPEN_KEY, False)
+
+
 def _request_with_cookie(token: str | None) -> Request:
     headers = [(b"cookie", f"{teaser.UNLOCK_COOKIE}={token}".encode())] if token else []
     return Request({"type": "http", "method": "GET", "path": "/", "headers": headers})
@@ -79,7 +83,12 @@ def _user_count(db) -> int:
 def test_signup_open_by_default(client, db):
     gate = client.get("/api/core/signup-gate")
     assert gate.status_code == 200
-    assert gate.json() == {"teaser_mode": False, "unlocked": False, "turnstile_site_key": ""}
+    assert gate.json() == {
+        "teaser_mode": False,
+        "registrations_open": True,
+        "unlocked": False,
+        "turnstile_site_key": "",
+    }
     landing = client.get("/api/core/landing")
     assert landing.json()["teaser_mode"] is False
     _drop_form_stamp(client)
@@ -89,24 +98,43 @@ def test_signup_open_by_default(client, db):
 # -- the locked door ----------------------------------------------------
 
 
-def test_teaser_on_signup_lands_on_the_downloads_level(client, db):
+def test_teaser_alone_no_longer_gates_signup(client, db):
+    # The 2026-11-30 decoupling: the teaser switch seats the
+    # front door only. With registrations at their open
+    # default, a teaser-on signup is an ordinary full signup.
     _teaser_on(db)
     gate = client.get("/api/core/signup-gate")
-    assert gate.json() == {"teaser_mode": True, "unlocked": False, "turnstile_site_key": ""}
-    before = _user_count(db)
+    assert gate.json() == {
+        "teaser_mode": True,
+        "registrations_open": True,
+        "unlocked": False,
+        "turnstile_site_key": "",
+    }
     _drop_form_stamp(client)
     created = client.post("/api/core/signup", json=SIGNUP)
     assert created.status_code == 201
-    # The account exists — on the limited rung, in the response
-    # and on the row, resolved and stored alike.
-    assert created.json()["tier"] == "downloads"
-    assert _user_count(db) == before + 1
-    user = service.get_user_by_email(db, SIGNUP["email"])
-    assert user is not None
-    assert user.tier == "downloads"
-    from app.modules.core import tiers as tiers_mod
+    assert created.json()["tier"] == "normal"
 
-    assert tiers_mod.resolved_tier(user) == "downloads"
+
+def test_registrations_closed_refuses_signup_without_the_code(client, db):
+    # The production posture after 2026-11-30: teaser page
+    # down, registrations closed. No unlock — no account, at
+    # any rung.
+    _registrations_closed(db)
+    gate = client.get("/api/core/signup-gate")
+    assert gate.json() == {
+        "teaser_mode": False,
+        "registrations_open": False,
+        "unlocked": False,
+        "turnstile_site_key": "",
+    }
+    before = _user_count(db)
+    _drop_form_stamp(client)
+    refused = client.post("/api/core/signup", json=SIGNUP)
+    assert refused.status_code == 403
+    assert refused.json()["detail"]["code"] == "signup_closed"
+    assert _user_count(db) == before
+    assert service.get_user_by_email(db, SIGNUP["email"]) is None
 
 
 def test_landing_reports_teaser_without_leaking_the_code(client, db):
@@ -120,24 +148,30 @@ def test_landing_reports_teaser_without_leaking_the_code(client, db):
 
 def test_unlock_wrong_code_then_right_code(client, db):
     _teaser_on(db)
+    _registrations_closed(db)
     wrong = client.post("/api/core/signup-unlock", json={"code": "0000"})
     assert wrong.status_code == 403
     assert wrong.json()["detail"]["code"] == "invalid_gate_code"
     assert teaser.DEFAULT_GATE_CODE not in wrong.text
     # Still un-unlocked after the wrong try — and a signup from
-    # this browser lands on the limited level, which is the
-    # honest no-code outcome, NOT a punishment for the wrong try.
+    # this browser is refused outright: while registrations
+    # are closed there is no no-code outcome at any rung.
     assert client.get("/api/core/signup-gate").json()["unlocked"] is False
     _drop_form_stamp(client)
-    limited = client.post("/api/core/signup", json=SIGNUP)
-    assert limited.status_code == 201
-    assert limited.json()["tier"] == "downloads"
+    refused = client.post("/api/core/signup", json=SIGNUP)
+    assert refused.status_code == 403
+    assert refused.json()["detail"]["code"] == "signup_closed"
 
     right = client.post(
         "/api/core/signup-unlock", json={"code": teaser.DEFAULT_GATE_CODE}
     )
     assert right.status_code == 200
-    assert right.json() == {"teaser_mode": True, "unlocked": True, "turnstile_site_key": ""}
+    assert right.json() == {
+        "teaser_mode": True,
+        "registrations_open": False,
+        "unlocked": True,
+        "turnstile_site_key": "",
+    }
     cookie = right.headers.get("set-cookie", "")
     assert teaser.UNLOCK_COOKIE in cookie and "HttpOnly" in cookie
     # The TestClient keeps the cookie jar: the door now opens end to end.
@@ -150,25 +184,30 @@ def test_unlock_wrong_code_then_right_code(client, db):
     assert full.json()["tier"] == "normal"
 
 
-def test_unlock_endpoint_when_teaser_off(client, db):
+def test_unlock_endpoint_when_registrations_open(client, db):
+    # No code is checked at all while registrations are open —
+    # the endpoint answers unlocked and sets nothing.
     answer = client.post(
         "/api/core/signup-unlock", json={"code": teaser.DEFAULT_GATE_CODE}
     )
     assert answer.status_code == 200
-    assert answer.json() == {"teaser_mode": False, "unlocked": True, "turnstile_site_key": ""}
+    assert answer.json() == {
+        "teaser_mode": False,
+        "registrations_open": True,
+        "unlocked": True,
+        "turnstile_site_key": "",
+    }
     assert "set-cookie" not in answer.headers
 
 
-def test_switch_off_restores_open_signup(client, db):
-    _teaser_on(db)
-    limited = client.post("/api/core/signup", json=SIGNUP)
-    assert limited.status_code == 201
-    assert limited.json()["tier"] == "downloads"
-    entitlements.set_setting(db, teaser.ENABLED_KEY, False)
-    assert client.get("/api/core/landing").json()["teaser_mode"] is False
-    full = client.post(
-        "/api/core/signup", json={**SIGNUP, "email": "gate-off@example.com", "username": "Gate Off"}
-    )
+def test_opening_registrations_restores_open_signup(client, db):
+    _registrations_closed(db)
+    refused = client.post("/api/core/signup", json=SIGNUP)
+    assert refused.status_code == 403
+    entitlements.set_setting(db, teaser.OPEN_KEY, True)
+    assert client.get("/api/core/signup-gate").json()["registrations_open"] is True
+    _drop_form_stamp(client)
+    full = client.post("/api/core/signup", json=SIGNUP)
     assert full.status_code == 201
     assert full.json()["tier"] == "normal"
 
@@ -176,17 +215,17 @@ def test_switch_off_restores_open_signup(client, db):
 # -- the social door ------------------------------------------------------
 
 
-def test_oauth_new_account_lands_on_downloads_but_signin_passes(client, db):
-    _teaser_on(db)
+def test_oauth_closed_gate_bounces_new_identities_but_signin_passes(client, db):
+    _registrations_closed(db)
     identity = {"email": "social@example.com", "name": "Social Walker"}
-    # A brand-new social identity without the unlock: the account
-    # IS created (a social signup is a signup) — on the limited
-    # level, like an email signup from the same browser.
-    created = oauth_routes._finish(db, identity, request=_request_with_cookie(None))
-    assert created.status_code == 302
-    assert "/auth/callback" in created.headers["location"]
-    user = service.get_user_by_email(db, identity["email"])
-    assert user is not None and user.tier == "downloads"
+    # A brand-new social identity without the unlock: NO
+    # account is created — the door bounces the would-be
+    # registrant to the signup page, where the warning and the
+    # code field live.
+    bounced = oauth_routes._finish(db, identity, request=_request_with_cookie(None))
+    assert bounced.status_code == 302
+    assert bounced.headers["location"].endswith("/signup")
+    assert service.get_user_by_email(db, identity["email"]) is None
     # A new identity WITH the unlock: born normal, the full site.
     identity2 = {"email": "social-full@example.com", "name": "Social Full"}
     allowed = oauth_routes._finish(
@@ -197,11 +236,19 @@ def test_oauth_new_account_lands_on_downloads_but_signin_passes(client, db):
     assert "/auth/callback" in allowed.headers["location"]
     user2 = service.get_user_by_email(db, identity2["email"])
     assert user2 is not None and user2.tier == "normal"
-    # And once an account exists, social sign-in needs no unlock
+    # And once an account exists — even a downloads-level one
+    # from the open-signup era — social sign-in needs no unlock
     # and never moves its rung.
-    again = oauth_routes._finish(db, identity, request=_request_with_cookie(None))
+    legacy = service.create_oauth_user(
+        db, "social-legacy@example.com", "Social Legacy", tier="downloads"
+    )
+    again = oauth_routes._finish(
+        db,
+        {"email": legacy.email, "name": "Social Legacy"},
+        request=_request_with_cookie(None),
+    )
     assert "/auth/callback" in again.headers["location"]
-    assert service.get_user_by_email(db, identity["email"]).tier == "downloads"
+    assert service.get_user_by_email(db, legacy.email).tier == "downloads"
 
 
 # -- operator controls ----------------------------------------------------
@@ -233,6 +280,7 @@ def test_admin_settings_flip_switch_and_set_custom_code(client, db):
     view = client.get("/api/admin/settings", headers=headers)
     assert view.json()["teaser"] == {
         "enabled": False,
+        "signup_open": True,
         "gate_code_custom": False,
         "video_set": False,
         "video_name": "",
@@ -241,11 +289,16 @@ def test_admin_settings_flip_switch_and_set_custom_code(client, db):
     saved = client.put(
         "/api/admin/settings",
         headers=headers,
-        json={"teaser_enabled": True, "teaser_gate_code": "97531"},
+        json={
+            "teaser_enabled": True,
+            "teaser_gate_code": "97531",
+            "signup_open": False,
+        },
     )
     assert saved.status_code == 200
     assert saved.json()["teaser"] == {
         "enabled": True,
+        "signup_open": False,
         "gate_code_custom": True,
         "video_set": False,
         "video_name": "",
@@ -472,7 +525,7 @@ def test_teaser_video_complete_rejects_a_fake_mp4(client, db, monkeypatch):
 
 
 def test_unlock_attempts_are_rate_limited(client, db):
-    _teaser_on(db)
+    _registrations_closed(db)
     statuses = [
         client.post("/api/core/signup-unlock", json={"code": "0000"}).status_code
         for _ in range(8)

@@ -51,17 +51,19 @@ declare global {
  *  account runs on the standing defaults (US / USD / English).
  *  Success shows the new account number, exactly as before.
  *
- *  OPEN SIGNUP (owner order, 2026-11-09): the form is no longer
- *  walled by the teaser gate. While the teaser is on and this
- *  browser holds no unlock, one extra OPTIONAL field asks for
- *  the full-access code: with a valid code the account is born
- *  on the normal level with the full site, exactly as before;
- *  with no code it is born on the downloads level (Downloads +
- *  3D Print Files) and the created screen says so plainly. A
- *  typed code that is wrong is an honest error at the field
- *  and no account is created — never a silent downgrade. The
- *  server decides the level from the same posture
- *  (teaser.signup_tier); this form is its honest face. */
+ *  REGISTRATIONS CLOSED (owner order, 2026-11-30 — the gate
+ *  was open 2026-11-09 → 2026-11-30): the teaser page is gone
+ *  and the landing page is the public front door, but new
+ *  accounts stay closed. While registrations are closed and
+ *  this browser holds no unlock, the form leads with a
+ *  highlighted under-construction warning and REQUIRES the
+ *  access code: with a valid code the account is born on the
+ *  normal level with the full site; with no code — or a wrong
+ *  one — no account is created at all. Once the operator
+ *  opens registrations (Admin → Settings), the warning and
+ *  the code field retire and the form is the plain open form
+ *  again. The server refuses from the same posture
+ *  (teaser.signup_permitted); this form is its honest face. */
 export default function SignupPage() {
   const t = useT();
   const { user, signup } = useAuth();
@@ -119,13 +121,16 @@ export default function SignupPage() {
   // page never said what free means). Falls back to the seeded
   // default if the fetch fails — the same number either way.
   const [freeLimit, setFreeLimit] = useState(LANDING_FALLBACK.free_item_limit);
-  /* The signup gate posture (teaser mode): null while this
-   * browser's posture is being read. It no longer walls the
-   * form (open signup, 2026-11-09) — it only decides whether
-   * the optional full-access code field shows. A failed read
-   * renders the plain form, and the server still decides the
-   * new account's level from its own posture. */
+  /* The signup gate posture: null while this browser's
+   * posture is being read. It decides whether the locked
+   * state shows — the under-construction warning plus the
+   * required access-code field (registrations closed,
+   * 2026-11-30). A failed read renders the plain form, and
+   * the server still refuses or accepts from its own
+   * posture. */
   const [gate, setGate] = useState<SignupGate | null>(null);
+  const locked =
+    gate !== null && !gate.registrations_open && !gate.unlocked;
   const [gateCode, setGateCode] = useState("");
   const [gateError, setGateError] = useState("");
   /* Visitor spam traps (row 383): the honeypot's content (a
@@ -181,7 +186,12 @@ export default function SignupPage() {
       })
       .catch(() => {
         if (live)
-          setGate({ teaser_mode: false, unlocked: true, turnstile_site_key: "" });
+          setGate({
+            teaser_mode: false,
+            registrations_open: true,
+            unlocked: true,
+            turnstile_site_key: "",
+          });
       });
     return () => {
       live = false;
@@ -218,6 +228,14 @@ export default function SignupPage() {
     if (!password) errs.password = t("auth.signup.passwordRequired");
     else if (password.length < 6) errs.password = t("auth.signup.shortPassword");
     setFieldErrors(errs);
+    /* Registrations closed: the access code is a required
+     * field like any other — an empty one stops the submit
+     * here, at the field, before anything is sent. */
+    if (locked && !gateCode.trim()) {
+      setGateError(t("auth.gate.codeRequired"));
+      document.getElementById("su-gate-code")?.focus();
+      return;
+    }
     if (Object.keys(errs).length > 0) {
       const ids: Record<string, string> = {
         name: "su-name",
@@ -235,11 +253,11 @@ export default function SignupPage() {
     setBusy(true);
     setGateError("");
     try {
-      // A typed full-access code unlocks THIS browser first:
+      // A typed access code unlocks THIS browser first:
       // the signup that follows is then born on the normal
       // level. A wrong code stops here with the honest error —
       // no account is created on a guess.
-      if (gate?.teaser_mode && !gate.unlocked && gateCode.trim()) {
+      if (locked && gateCode.trim()) {
         try {
           setGate(await unlockSignup(gateCode.trim()));
         } catch (err) {
@@ -324,19 +342,24 @@ export default function SignupPage() {
             aria-label={t("shell.loading")}
             aria-busy="true"
           >
-            <span className="tv-field-label">{t("auth.gate.optionalCode")}</span>
+            <span className="tv-field-label">{t("auth.gate.accessCode")}</span>
             <div className="tv-skel tv-auth-gate-skel-input" aria-hidden="true" />
-            <p className="tv-field-hint">{t("auth.gate.codeHint")}</p>
+            <p className="tv-field-hint">{t("auth.gate.codeHintLocked")}</p>
           </div>
         )}
-        {gate?.teaser_mode && !gate.unlocked && (
+        {locked && (
           <>
-            <p className="tv-auth-muted">{t("auth.gate.limitedNotice")}</p>
+            {/* The highlighted system warning (owner order,
+             * 2026-11-30): registrations are closed and the
+             * site is under construction — said plainly at the
+             * top of the form, before any field. */}
+            <Alert tone="warning">{t("auth.gate.closedWarning")}</Alert>
             <FormField
-              label={t("auth.gate.optionalCode")}
+              label={t("auth.gate.accessCode")}
               htmlFor="su-gate-code"
-              hint={t("auth.gate.codeHint")}
+              hint={t("auth.gate.codeHintLocked")}
               error={gateError || undefined}
+              required
             >
               <TextInput
                 id="su-gate-code"

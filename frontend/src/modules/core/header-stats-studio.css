@@ -67,37 +67,6 @@
   gap: var(--space-3);
 }
 
-.tv-hstudio-stage-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.tv-hstudio-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.18rem 0.6rem;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.tv-hstudio-live-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 8px var(--success);
-  animation: tv-hstudio-pulse 2.2s ease-in-out infinite;
-}
-
 @keyframes tv-hstudio-pulse {
   0%,
   100% {
@@ -106,16 +75,6 @@
   50% {
     opacity: 0.45;
   }
-}
-
-/* Row 390: the rows control is the shared Ember toggle
- * (components/Toggle) — OFF is 1 row, ON is 2 rows — with
- * the state said in words beside it. The segmented pill
- * that lived here is retired. */
-.tv-hstudio-rows-state {
-  color: var(--text);
-  font-size: var(--font-size-sm);
-  font-weight: 700;
 }
 
 /* The stage plate: the header's own panel chrome, so the preview
@@ -136,14 +95,17 @@
   gap: var(--space-3) var(--space-4);
 }
 
-/* A stage fact: the header facts register (global .tv-fact-label
- * / .tv-fact-value) seated in a uniform studio cell. Bare at
- * rest, like the real header; the highlight lives on hover. */
+/* A preview fact: the header's own stat tile box (row 487's
+ * .tv-panel-tile treatment — border, surface, radius, padding),
+ * so the preview shows the six boxes exactly as Home wears
+ * them; the highlight lives on hover. */
 .tv-hstudio-fact {
   position: relative;
   min-width: 0;
-  padding: 0.4rem 0.5rem;
-  border-radius: var(--radius);
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
   cursor: grab;
   touch-action: none;
   /* A fact is a drag handle: a drag must never become a text
@@ -214,6 +176,46 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The tile register (row 489): the preview's label and value
+ * match the header tiles they preview. */
+.tv-hstudio-fact .tv-fact-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.tv-hstudio-fact .tv-fact-value {
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+
+/* An unpicked seat: the same box, empty — a quiet dashed rim
+ * and the word Empty, so the six seats always read as six. */
+.tv-hstudio-fact--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+}
+
+.tv-hstudio-empty-label {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The used-slots count at the PREVIEW banner's right end. */
+.tv-hstudio-slots {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* The dragged fact's shadow: the widget move's treatment (the
@@ -324,58 +326,6 @@
   border-width: 1.2px;
 }
 
-/* Capacity: segments that fill with accent light + the count in
- * words beside them. At the cap the meter burns full and steady. */
-.tv-hstudio-capacity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.tv-hstudio-meter {
-  flex: 1;
-  display: flex;
-  gap: 4px;
-}
-
-.tv-hstudio-meter-seg {
-  flex: 1;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--edge);
-  transition:
-    background var(--motion-slow) var(--ease-out),
-    box-shadow var(--motion-slow) var(--ease-out);
-  animation: tv-hstudio-seg-in var(--motion-slow) var(--ease-out);
-}
-
-@keyframes tv-hstudio-seg-in {
-  from {
-    opacity: 0;
-    transform: scaleX(0.4);
-  }
-}
-
-.tv-hstudio-meter-seg[data-filled] {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 82%, #ffffff),
-    var(--accent)
-  );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.tv-hstudio-meter[data-full] .tv-hstudio-meter-seg[data-filled] {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 80%, transparent);
-}
-
-.tv-hstudio-capacity-text {
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .tv-hstudio-maxed {
   margin: 0;
   color: var(--warning);
@@ -390,26 +340,6 @@
   font-size: var(--font-size-sm);
 }
 
-/* Empty stage: quiet, composed, and it says what to do next. */
-.tv-hstudio-empty {
-  padding: var(--space-4) 0;
-  text-align: center;
-  animation: tv-hstudio-rise var(--motion-base) var(--ease-out);
-}
-
-.tv-hstudio-empty-title {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  color: var(--text);
-}
-
-.tv-hstudio-empty-hint {
-  margin: 0.35rem 0 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
-}
-
 /* ========================== THE COLLECTION ========================== */
 
 .tv-hstudio-catalog {
@@ -418,83 +348,12 @@
   gap: var(--space-3);
 }
 
-.tv-hstudio-catalog-body {
-  display: grid;
-  grid-template-columns: 11.5rem 1fr;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-/* The category index: full-ink names, a quiet count, an accent
- * bar for the seat you're in. */
-.tv-hstudio-index {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tv-hstudio-index-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  border: none;
-  border-left: 3px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background var(--motion-base) var(--ease-out),
-    color var(--motion-base) var(--ease-out),
-    border-color var(--motion-base) var(--ease-out),
-    transform 90ms var(--ease-out);
-}
-
-.tv-hstudio-index-btn:hover {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.tv-hstudio-index-btn:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.tv-hstudio-index-btn[data-active] {
-  background: var(--surface-raised);
-  border-left-color: var(--accent);
-  color: var(--text);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-/* The name wraps at its word boundaries inside its own flex
- * lane; the count is one indivisible piece beside it — the pair
- * never splits across lines (owner nit, 2026-11-11: "Warranty &
- * repair claims" broke its "1 · 1" onto two lines). */
-.tv-hstudio-index-name {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.tv-hstudio-index-count {
-  flex: none;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.tv-hstudio-index-inheader {
-  color: var(--accent);
-}
+/* Row 494 (owner, 2026-11-30): the collection rides the
+ * site's shared Side List frame (.tv-sidelist-* in
+ * theme/components.css) — the group list is that frame's
+ * framed, scrolling listbox of SideListRows and the pane
+ * sits in its panel column. The studio's own index
+ * buttons are retired; nothing of them stays behind. */
 
 /* The pane: one category at a time, arriving as a movement. */
 .tv-hstudio-pane {
@@ -590,19 +449,25 @@
   color: var(--danger);
 }
 
+/* Row 494: a stat row is a FACT row, in the dealer detail
+ * panel's shape (.tv-rec-stat): the label quiet at the
+ * left, the value strong at the right on the same line —
+ * never stacked label-over-value. */
 .tv-hstudio-row-main {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
-/* In a list row the value sits under its label, left-aligned
- * — the tile's centered register (.tv-stat-value) belongs
- * to tiles, not rows. */
 .tv-hstudio-row-main .tv-stat-value {
-  text-align: left;
+  margin-left: auto;
+  text-align: right;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .tv-hstudio-card-pos {
@@ -620,51 +485,6 @@
   font-size: var(--font-size-xs);
   font-weight: 700;
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-/* The card's action: a real button that SAYS what it does, the
- * kit's glossy disc as its face. It presses when clicked. */
-.tv-hstudio-card-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.8rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    box-shadow var(--motion-base) var(--ease-out),
-    filter var(--motion-base) var(--ease-out),
-    transform 90ms var(--ease-out),
-    opacity var(--motion-base) var(--ease-out);
-}
-
-.tv-hstudio-card-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--accent) 75%, transparent),
-    0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.tv-hstudio-card-btn:focus-visible {
-  box-shadow: var(--focus-ring);
-  outline: none;
-}
-
-.tv-hstudio-card-btn:active:not(:disabled) {
-  transform: translateY(1px) scale(0.96);
-}
-
-.tv-hstudio-card-btn:disabled {
-  opacity: 0.65;
-  cursor: default;
 }
 
 /* Value skeleton: a quiet shimmer while the real number loads. */
@@ -691,11 +511,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-}
-
-.tv-hstudio-autosave {
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
 }
 
 button.tv-hstudio-done {
@@ -744,13 +559,6 @@ button.tv-hstudio-done:active {
     border-bottom-color: var(--accent);
   }
 
-  .tv-hstudio-rows-wrap {
-    margin-left: 0;
-  }
-
-  .tv-hstudio-stage-head {
-    row-gap: var(--space-2);
-  }
 }
 
 /* Phone widths: the stage deals its facts two across instead
@@ -771,22 +579,17 @@ button.tv-hstudio-done:active {
   .tv-hstudio,
   .tv-hstudio-pane,
   .tv-hstudio-row,
-  .tv-hstudio-meter-seg,
-  .tv-hstudio-maxed,
-  .tv-hstudio-empty {
+  .tv-hstudio-maxed {
     animation: none;
   }
 
-  .tv-hstudio-live-dot,
   .tv-hstudio-skel {
     animation: none;
   }
 
   .tv-hstudio-fact,
   .tv-hstudio-row,
-  .tv-hstudio-card-btn,
-  .tv-hstudio-index-btn,
-  .tv-hstudio-meter-seg {
+  .tv-hstudio-index-btn {
     transition: none;
   }
 }

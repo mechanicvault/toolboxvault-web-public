@@ -292,8 +292,25 @@ function SettingsSection() {
       await save(
         { teaser_enabled: enabled },
         enabled
-          ? "Teaser mode ON — the public front door is the teaser; signup is open, and the gate code unlocks the full site (no code = the Downloads level)."
-          : "Teaser mode OFF — the landing page and open signup are live again.",
+          ? "Teaser mode ON — the public front door is the teaser page. Registrations follow their own switch below."
+          : "Teaser mode OFF — the landing page is the public front door. Registrations follow their own switch below.",
+      );
+    } finally {
+      setSavingTeaser(false);
+    }
+  }
+
+  /* Public registrations (decoupled from the teaser switch,
+   * owner order 2026-11-30): closed = no new accounts without
+   * the access code, whatever the teaser is doing. */
+  async function flipSignupOpen(open: boolean) {
+    setSavingTeaser(true);
+    try {
+      await save(
+        { signup_open: open },
+        open
+          ? "Registrations OPEN — anyone can create an account."
+          : "Registrations CLOSED — new accounts need the access code.",
       );
     } finally {
       setSavingTeaser(false);
@@ -796,31 +813,40 @@ function SettingsSection() {
               </div>
             </Panel>
 
-            <Panel title="Teaser mode — pre-launch front door">
+            <Panel title="Pre-launch — teaser page & registrations">
               <div style={panelStackStyle}>
                 <Toggle
                   checked={view.teaser.enabled}
                   disabled={savingTeaser}
                   label={
                     view.teaser.enabled
-                      ? "Teaser ON — public sees the teaser; signup open (gate code = full site, no code = Downloads level)"
-                      : "Teaser OFF — the landing page and open signup are live"
+                      ? "Teaser ON — the public front door is the teaser page"
+                      : "Teaser OFF — the landing page is the public front door"
                   }
                   onChange={(enabled) => void flipTeaser(enabled)}
                 />
+                <Toggle
+                  checked={view.teaser.signup_open}
+                  disabled={savingTeaser}
+                  label={
+                    view.teaser.signup_open
+                      ? "Registrations OPEN — anyone can create an account"
+                      : "Registrations CLOSED — new accounts need the access code"
+                  }
+                  onChange={(open) => void flipSignupOpen(open)}
+                />
                 <Alert tone="warning">
-                  Launch switch — while ON, signed-out visitors can reach only
-                  the teaser page, the login page, and signup. Signup is OPEN:
-                  with the gate code a new account gets the full site; without
-                  one it lands on the Downloads level (Downloads + 3D Print
-                  Files) until you open more to that level or launch day
-                  arrives. Signed-in members see the full site exactly as
-                  usual. Turn it OFF on launch day: the merged landing page
-                  and full open signup come back untouched, and nothing about
-                  the teaser is deleted.
+                  Two separate switches (owner order, 2026-11-30). The teaser
+                  seats the front door only: while ON, signed-out visitors can
+                  reach only the teaser page, the login page, and signup.
+                  Registrations are their own switch: while CLOSED, nobody can
+                  create an account without the access code below — the signup
+                  page shows an under-construction warning and requires the
+                  code — and existing members sign in exactly as usual. Open
+                  registrations on launch day.
                 </Alert>
                 <FormField
-                  label="Full-access signup code"
+                  label="Signup access code"
                   htmlFor="teaser-gate-code"
                   hint={
                     view.teaser.gate_code_custom

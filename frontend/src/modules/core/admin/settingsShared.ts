@@ -110,6 +110,7 @@ export interface SettingsView {
    *  current trailer's set/name (keys and URLs stay server-side). */
   teaser: {
     enabled: boolean;
+    signup_open: boolean;
     gate_code_custom: boolean;
     video_set: boolean;
     video_name: string;

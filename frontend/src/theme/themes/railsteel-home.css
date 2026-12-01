@@ -41,6 +41,13 @@
   justify-content: flex-end;
   gap: var(--space-2);
   min-width: 0;
+  /* Row 464 (owner, 2026-11-29): the cluster is PINNED to the
+   * wide column. It used to land there by auto-placement
+   * because the brand plate held column 1; when row 462 moved
+   * the plate into the menubar, the cluster slid into column 1
+   * and hugged the bar's left. The stacked bands below (where
+   * the grid collapses to one column) reset this to column 1. */
+  grid-column: 2;
 }
 [data-theme="railsteel"] .tv-brandplate {
   display: inline-flex;
@@ -1379,6 +1386,7 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
     height: 1.25rem;
   }
   [data-theme="railsteel"] .tv-header--strip .tv-topbar-right {
+    grid-column: 1;
     justify-self: stretch;
     justify-content: flex-end;
     flex-wrap: wrap;
@@ -1466,13 +1474,13 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
 
 /* ================= Phone (≤760px): rail → top strip ================= */
 @media (max-width: 760px) {
-  /* The frame stacks (owner 2026-10-24, same principle as
-   * desktop): the menubar strip comes FIRST, at the very top;
-   * the header bar follows and no longer shoves the menubar
-   * down. Phase C: the panel is now a direct frame child (DOM:
-   * rail → panel → main column), so the main column dissolves
-   * (display:contents) and explicit flex order restores the
-   * visual stack — rail strip, header, panel, content. */
+  /* The frame stacks under the header (row 465, owner
+   * 2026-11-29): the header bar is a shell-level row above
+   * the frame at every width, so the phone stack reads
+   * header, then this frame's menubar strip, panel, content —
+   * the menubar comes out of the bottom of the header bar.
+   * The main column dissolves (display:contents) and explicit
+   * flex order restores the frame's internal stack. */
   [data-theme="railsteel"] .tv-frame {
     flex-direction: column;
   }
@@ -1481,9 +1489,6 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
   }
   [data-theme="railsteel"] .tv-rail {
     order: 1;
-  }
-  [data-theme="railsteel"] .tv-main-col > .tv-topbar {
-    order: 2;
   }
   [data-theme="railsteel"] .tv-panel.tv-shell-panel {
     order: 3;
@@ -1549,6 +1554,10 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
     padding: 8px;
     justify-content: center;
   }
+  /* The brand plate's phone-strip seat (row 462) is retired
+   * with row 465: the plate is back in the header bar, which
+   * now leads the phone stack too (see the ≤760px frame block
+   * below) — the strip leads with the nav icons again. */
   [data-theme="railsteel"] .tv-rail-btn .tv-rail-label,
   [data-theme="railsteel"] .tv-rail-badge {
     display: none;
@@ -3004,6 +3013,7 @@ html[data-mode="light"][data-theme="railsteel"] .tv-bell-btn[data-active] {
   }
   [data-theme="railsteel"] .tv-topbar:not(.tv-header--strip) .tv-topbar-right {
     grid-row: 3;
+    grid-column: 1;
     justify-self: stretch;
   }
   [data-theme="railsteel"] .tv-topbar:not(.tv-header--strip) .tv-hcluster {

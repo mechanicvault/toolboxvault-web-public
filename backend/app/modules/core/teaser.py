@@ -2,18 +2,33 @@
 teaser — brand, a countdown, two doors (Log in, Create
 account) — and nothing else is reachable signed-out.
 
+DECOUPLED (owner order, 2026-11-30): the teaser page and the
+registration gate are separate switches now. The owner took
+the teaser page down — the landing page is the public front
+door — while registrations stay CLOSED: no new accounts
+without the gate code, and the signup page carries an
+under-construction warning. So the front door reads
+teaser.enabled alone, and the creation doors read the
+registration posture alone (signup.open + the unlock); the
+two no longer move together.
+
 Operator data, not code, in the same system-settings store as
-the launch switches (Admin -> Settings edits both keys):
+the launch switches (Admin -> Settings edits all three keys):
 
   teaser.enabled — bool. Code default False (built dark,
                       flipped by the operator); production
                       ships with it flipped ON and the owner
                       flips it OFF on launch day.
-  teaser.gate_code — the code that unlocks full account
-                      creation while teaser mode is on. Until
+  teaser.gate_code — the code that unlocks account creation
+                      while registrations are closed. Until
                       the operator stores his own, the
                       effective code is the owner's chosen
                       default below.
+  signup.open — bool. Are registrations open to the public?
+                      Code default True (the pre-teaser
+                      normal); production carries the
+                      operator's explicit False until launch
+                      day, when he flips it open here.
 
 ENFORCEMENT IS SERVER-SIDE, at both account-creation doors —
 email signup (core/routes.py) and social find-or-create
@@ -48,6 +63,7 @@ from app.modules.core import models as core_models
 
 ENABLED_KEY = "teaser.enabled"
 GATE_CODE_KEY = "teaser.gate_code"
+OPEN_KEY = "signup.open"
 
 # The owner's chosen gate code. Effective until an
 # operator stores a different one in Admin -> Settings.
@@ -90,28 +106,39 @@ def has_valid_unlock(request: Request) -> bool:
     return verify_signup_unlock_token(request.cookies.get(UNLOCK_COOKIE))
 
 
+def registrations_open(db: Session) -> bool:
+    """Are registrations open to the public right now? The
+    operator's signup.open switch — code default True (the
+    pre-teaser normal); production carries an explicit False
+    until launch day (owner order, 2026-11-30)."""
+    return bool(entitlements.get_setting(db, OPEN_KEY, True))
+
+
 def signup_permitted(db: Session, request: Request) -> bool:
     """The one question both creation doors ask: may this caller
-    create an account right now? Teaser off — always. Teaser on —
-    only with the unlock."""
-    return not teaser_enabled(db) or has_valid_unlock(request)
+    create an account right now? Yes when registrations are
+    open to the public, or when THIS browser holds the unlock
+    (the gate code, traded for the cookie). The teaser switch
+    no longer answers this question — it only seats the front
+    door (owner order, 2026-11-30: teaser page down,
+    registrations still closed)."""
+    return registrations_open(db) or has_valid_unlock(request)
 
 
 def signup_tier(db: Session, request: Request) -> str:
     """The rung a NEW account created by this browser is born at. Both creation doors —
     email signup and social find-or-create — ask this one
-    question, so the two can never drift:
-
-    - teaser OFF: "normal". The gate is retired; signup is the
-      full site, exactly as it was before the teaser existed.
-    - teaser ON, browser holds a valid unlock (the operator
-      code was entered): "normal" — the full site, exactly as
-      the gate has always granted it.
-    - teaser ON, no unlock: "downloads" — the limited level.
-      Signup is OPEN (no code needed); the account reaches the
-      Downloads section's member abilities and Help, and
-      everything else stays dark until an operator opens it or
-      launch flips the account to normal.
+    question, so the two can never drift. Since the 2026-11-30
+    decoupling both doors REFUSE a caller signup_permitted
+    rejects (403 signup_closed at the email door, a bounce to
+    the signup page at the social door) before this question is
+    ever asked, so a created account is always born "normal":
+    the full site for the code-holder while registrations are
+    closed, and for everyone once the operator opens them. The
+    "downloads" answer remains only as the not-permitted rung
+    of record — no door creates at it anymore; the downloads
+    level lives on for accounts already born at it and for the
+    operator's conversions, until launch flips them to normal.
 
     A wrong code never reaches this function as a downgrade: the
     unlock endpoint refuses it with `invalid_gate_code` before

@@ -545,6 +545,11 @@
 [data-theme="railsteel"] .tv-rail[data-pinned="true"] .tv-rail-badge {
   opacity: 1;
 }
+/* The brand plate's rail seat (row 462) is retired: row 465
+ * (owner, 2026-11-29) put the plate back in the header bar and
+ * stretched the bar full-width above the menubar, so the
+ * plate's only seat is the header again — its rules live with
+ * the header's in railsteel-home.css. */
 /* The pin TOGGLE no longer lives here: on the owner's word
  * (2026-11-05) it moved out of the rail into the header gear
  * popup, directly above the Site settings row — its row

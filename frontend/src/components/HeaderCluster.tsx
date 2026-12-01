@@ -19,7 +19,9 @@ export { EDIT_VIEW_EVENT, EDIT_VIEW_FLAG, takeEditViewRequest } from "../lib/edi
  * the top-right corner of EVERY signed-in page, in the owner's
  * exact order — HOW TO (text link to the how-to videos page,
  * owner 2026-11-06) · notifications bell · ? help · person
- * (the user menu's door, owner 2026-11-03) · search bar.
+ * (the user menu's door, owner 2026-11-03). The search bar
+ * that closed the order moved to the shelf under the header
+ * (row 466, owner 2026-11-29) — see HeaderSearch below.
  *
  * The color gear that LED this cluster is RETIRED (owner,
  * 2026-11-13): its last two contents — the rail pin row and
@@ -226,8 +228,6 @@ export function HeaderCluster({
   preSetup?: boolean;
 }) {
   const t = useT();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState("");
 
   return (
     <div className="tv-hcluster">
@@ -264,39 +264,55 @@ export function HeaderCluster({
         <img className="tv-hmedal" src={headerHelp} alt="" aria-hidden="true" />
       </Link>
       {userMenu}
-      {!preSetup && (
-      <form
-        role="search"
-        className="tv-hsearch"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = query.trim();
-          // Global search (owner spec, 2026-10-25): the header
-          // bar searches the user's own records EVERYWHERE and
-          // lands on the grouped results page — it no longer
-          // routes into Inventory-only smart search. Inventory
-          // keeps its own in-page search field, unchanged.
-          navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
-        }}
-      >
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("shell.searchPlaceholder")}
-          aria-label={t("shell.searchPlaceholder")}
-          className="tv-input"
-        />
-        <button
-          type="submit"
-          className="tv-hsearch-btn"
-          aria-label={t("shell.searchPlaceholder")}
-        >
-          <SearchIcon size={16} />
-        </button>
-      </form>
-      )}
+      {/* The search sits in this cluster (its seat before row
+       * 466). Row 474 (owner, 2026-11-30): the supplied
+       * one-piece tab CSS drops the form into a folder tab
+       * hanging from the header's bottom-right on desktop
+       * widths; narrower screens keep it here in the row. */}
+      {!preSetup && <HeaderSearch />}
     </div>
+  );
+}
+
+/**
+ * The site search (owner spec, 2026-10-25): searches the
+ * user's own records EVERYWHERE and lands on the grouped
+ * results page. It renders inside the header's right cluster;
+ * on desktop widths the one-piece tab CSS (railsteel-tabs.css,
+ * row 474) positions the form as a folder tab hanging from the
+ * header's bottom-right. Held pre-setup (sweep 10-F3): no type
+ * picked, no records to find.
+ */
+export function HeaderSearch() {
+  const t = useT();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  return (
+    <form
+      role="search"
+      className="tv-hsearch"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = query.trim();
+        navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+      }}
+    >
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t("shell.searchPlaceholder")}
+        aria-label={t("shell.searchPlaceholder")}
+        className="tv-input"
+      />
+      <button
+        type="submit"
+        className="tv-hsearch-btn"
+        aria-label={t("shell.searchPlaceholder")}
+      >
+        <SearchIcon size={16} />
+      </button>
+    </form>
   );
 }
 

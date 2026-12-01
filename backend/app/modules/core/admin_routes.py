@@ -888,6 +888,7 @@ def _settings_view(db: Session) -> dict:
         # this view — it is write-only (core/teaser.py).
         "teaser": {
             "enabled": teaser.teaser_enabled(db),
+            "signup_open": teaser.registrations_open(db),
             "gate_code_custom": teaser.gate_code_is_custom(db),
             "video_set": teaser.video_state(db)["set"],
             "video_name": teaser.video_state(db)["name"],
@@ -1125,6 +1126,12 @@ def update_settings(
     if payload.teaser_enabled is not None:
         entitlements.set_setting(db, teaser.ENABLED_KEY, payload.teaser_enabled)
         changes.append((teaser.ENABLED_KEY, payload.teaser_enabled))
+    # Public registrations (decoupled from the teaser switch,
+    # owner order 2026-11-30): its own switch, audited the same
+    # way.
+    if payload.signup_open is not None:
+        entitlements.set_setting(db, teaser.OPEN_KEY, payload.signup_open)
+        changes.append((teaser.OPEN_KEY, payload.signup_open))
     if payload.teaser_gate_code is not None:
         new_code = payload.teaser_gate_code.strip()
         if new_code and len(new_code) < 4:

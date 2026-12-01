@@ -563,6 +563,20 @@ def test_migration_0082_is_the_single_chain_head():
         if isinstance(module.down_revision, str):
             down_revisions.add(module.down_revision)
     heads = set(revisions) - down_revisions
+    # 0130 (sheet row 439, 2026-11-29:
+    # forum_thread_audience — forum threads gain an
+    # audience: public / member only / moderator and
+    # above, the moderator's per-thread choice) closed over
+    # 0129 (sheet row 441, 2026-11-29:
+    # drop_roadmap_entries — the Roadmap feature removed
+    # end to end) closed over
+    # 0128 (sheet row 415, 2026-11-26:
+    # users_tbv_account_numbers — every account number
+    # becomes TBV- plus its digits) closed over
+    # 0127 (sheet row 414, 2026-11-26:
+    # claims_no_number — claims carry no claim number
+    # anywhere; claims are listed by the item name)
+    # closed over
     # 0126 (sheet row 394, 2026-11-26:
     # piece_brand_dealer — set pieces gain their own
     # brand + dealer tag, since an addon may come from a
@@ -716,7 +730,7 @@ def test_migration_0082_is_the_single_chain_head():
     # closed over 0076 (claims separation, 2026-11-05), which
     # closed over 0075 (dealer agent records stage 1,
     # 2026-11-04), which closed over the claims lane's 0074.
-    assert heads == {"0128_users_tbv_account_numbers"}, heads
+    assert heads == {"0130_forum_thread_audience"}, heads
     assert (
         revisions["0117_catalog_confirmations"]
         == "0116_catalog_lookup_jobs"

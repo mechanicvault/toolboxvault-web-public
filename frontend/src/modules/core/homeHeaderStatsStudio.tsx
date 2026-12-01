@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { Toggle } from "../../components";
+import { SideList, SideListRow } from "../../components/SideList";
 import { useT } from "../../i18n/LocaleContext";
 import {
   HEADER_STATS_PER_ROW,
@@ -24,29 +25,38 @@ import "./header-stats-studio.css";
  * v1 picker (chip strips over one long toggle list) is discarded
  * wholesale: layout, components, and CSS. What carries over is
  * only the FUNCTION and its contracts — the server reach-filtered
- * catalog (GET /api/core/header-stats), the picks + rows shape,
- * and instant save through onChange into the same `header_stats`
- * layout entry. Nothing here knows how v1 looked.
+ * catalog (GET /api/core/header-stats) and the picks, saved into
+ * the same `header_stats` layout entry. Nothing here knows how
+ * v1 looked.
  *
- * THE DESIGN (see the lane INDEX for the full attribute map):
- * a dressing room for the header. At the top, THE STAGE: the
- * user's own header, live — the picked stats rendered with
- * their real values in the header facts register on uniform
- * studio seats inside a header plate, so what you see is
- * exactly what Home will wear. The stage's facts hold-drag
- * into a shadow that follows the pointer while the siblings
- * yield (the widget move's feel, built fresh here), and every
- * fact carries a labelled Remove pill — words, not mystery
- * icons (the doctrine: direction beats mystery; hover
- * highlights, a click presses, every change animates).
- * Below, THE COLLECTION: a category index on the left and the
- * chosen category's stats as live stat cards — each card shows
- * the stat's real current value (read through the same defs
- * the header reads) and a real button that SAYS "Add" /
- * "Remove", wearing the kit's glossy disc as its face.
- * A capacity meter counts the seats in words and segments;
- * at the cap the unpicked cards dim and the limit line says
- * why, in words, with the rows control right there to lift it.
+ * THE SHAPE (remade again, owner 2026-11-30, rows 488-489):
+ * one row of at most six stats — the 2-rows option is gone.
+ * Nothing here is live: every edit stages locally and only
+ * the popup's Save commits (the studio registers its save
+ * with the shell's footer; closing without Save discards).
+ * At the top, THE PREVIEW: a banner titled PREVIEW with the
+ * used-slots count at its right ("2 of 6 slots used"), and
+ * below it the six seats as the header's own stat tile boxes
+ * — picked stats with their real values, unpicked seats as
+ * empty boxes. The preview's facts hold-drag to reorder (the
+ * widget move's feel, built fresh here) and carry a labelled
+ * Remove pill. Below, CHOOSE YOUR STATS: a category index on
+ * the left and the chosen category's stats as list rows —
+ * each row shows the stat's real current value (read through
+ * the same defs the header reads) and the sitewide toggle
+ * switch turns it on or off. At the cap the unpicked rows'
+ * toggles disable and the limit line says why, in words.
+ *
+ * ROW 494 (owner, 2026-11-30 20:23, with screenshots of the
+ * dealer Side List and of this popup): "does this look like
+ * the left list layout?" — it did not: the category index was
+ * plain text buttons and the stat rows stacked label over
+ * value. The catalog now rides the site's shared Side List
+ * frame (components/SideList): the groups are SideListRows
+ * (name, "N stats" sub-line, "N in header" trailing fact,
+ * the shared selected treatment), and the pane's rows are
+ * fact rows in the dealer panel's shape — label quiet at the
+ * left, the value strong at the right, the toggle after it.
  */
 
 function prefersReducedMotion(): boolean {
@@ -142,34 +152,52 @@ interface Gesture {
 
 export function HeaderStatsStudio({
   picks,
-  rows,
   available,
   serverValues,
   statLabel,
   groupLabel,
-  onChange,
+  onSave,
+  registerSave,
 }: {
   picks: string[];
-  rows: 1 | 2;
   available: readonly string[];
   serverValues: Record<string, number>;
   statLabel: (key: string, fallback: string) => string;
   groupLabel: (moduleId: string) => string;
-  onChange: (picks: string[], rows: 1 | 2) => void;
+  /** Commit the staged picks (the popup footer's Save). */
+  onSave: (picks: string[]) => void;
+  /** Hand the shell's footer this studio's save action (and
+   *  take it back on unmount). The shell renders the studio
+   *  only while the popup is open, so each open starts from
+   *  the saved picks and an unsaved close discards cleanly. */
+  registerSave: (fn: (() => void) | null) => void;
 }) {
   const t = useT();
-  const max = rows * HEADER_STATS_PER_ROW;
+  const max = HEADER_STATS_PER_ROW;
   const availSet = useMemo(() => new Set(available), [available]);
+  /* The staged picks (owner, 2026-11-30): every edit lands
+   * here first; the header itself changes only on Save. */
+  const [staged, setStaged] = useState<string[]>(() =>
+    picks
+      .filter((k) => HEADER_STAT_BY_KEY.has(k) && availSet.has(k))
+      .slice(0, max),
+  );
   const pickedDefs = useMemo(
     () =>
-      picks
+      staged
         .map((k) => HEADER_STAT_BY_KEY.get(k))
         .filter((d): d is HeaderStatDef => !!d && availSet.has(d.key)),
-    [picks, availSet],
+    [staged, availSet],
   );
   const pickedKeys = pickedDefs.map((d) => d.key);
   const pickedSet = useMemo(() => new Set(pickedKeys), [pickedKeys]);
   const { values, failed } = useStatValues(available, serverValues);
+
+  /* The footer's Save commits exactly what is staged now. */
+  useEffect(() => {
+    registerSave(() => onSave(pickedKeys));
+    return () => registerSave(null);
+  }, [pickedKeys, onSave, registerSave]);
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, HeaderStatDef[]>();
@@ -200,10 +228,6 @@ export function HeaderStatsStudio({
   workOrderRef.current = workOrder;
   const pickedKeysRef = useRef(pickedKeys);
   pickedKeysRef.current = pickedKeys;
-  const rowsRef = useRef(rows);
-  rowsRef.current = rows;
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
 
   /* FLIP: whenever the shown order changes (drag retarget, add,
    * remove, rows switch), slide each fact from its last seat to
@@ -238,11 +262,11 @@ export function HeaderStatsStudio({
     shadowRef.current = null;
   };
 
-  /** The gesture's teardown proper: commit a changed order (the
-   *  instant save), drop the shadow, clear the drag state. Runs
-   *  immediately for a plain press, and at the END of the settle
-   *  glide for a real drag — the fact is never teleported home,
-   *  it is carried there and set down. */
+  /** The gesture's teardown proper: stage a changed order,
+   *  drop the shadow, clear the drag state. Runs immediately
+   *  for a plain press, and at the END of the settle glide for
+   *  a real drag — the fact is never teleported home, it is
+   *  carried there and set down. */
   const finishGesture = (gesture: Gesture, commitIt: boolean) => {
     if (gestureRef.current !== gesture) return;
     gestureRef.current = null;
@@ -254,7 +278,7 @@ export function HeaderStatsStudio({
         const changed =
           order.length !== original.length ||
           order.some((k, i) => k !== original[i]);
-        if (changed) onChangeRef.current(order, rowsRef.current);
+        if (changed) setStaged(order);
       }
       removeShadow();
       setWorkOrder(null);
@@ -493,7 +517,7 @@ export function HeaderStatsStudio({
   const moveStep = (at: number, delta: number) => {
     const to = at + delta;
     if (to < 0 || to >= pickedKeys.length) return;
-    onChange(reorderKeys(pickedKeys, at, to), rows);
+    setStaged(reorderKeys(pickedKeys, at, to));
   };
   const onFactKeyDown =
     (key: string, at: number) => (e: React.KeyboardEvent) => {
@@ -510,12 +534,12 @@ export function HeaderStatsStudio({
           break;
         case "Home":
           e.preventDefault();
-          if (at > 0) onChange(reorderKeys(pickedKeys, at, 0), rows);
+          if (at > 0) setStaged(reorderKeys(pickedKeys, at, 0));
           break;
         case "End":
           e.preventDefault();
           if (at < pickedKeys.length - 1) {
-            onChange(reorderKeys(pickedKeys, at, pickedKeys.length - 1), rows);
+            setStaged(reorderKeys(pickedKeys, at, pickedKeys.length - 1));
           }
           break;
         case "Delete":
@@ -532,10 +556,10 @@ export function HeaderStatsStudio({
       });
     };
 
-  /* ------- add / remove / rows --------------------------------- */
+  /* ------- add / remove (staged; Save commits) ----------------- */
   const addStat = (key: string) => {
     if (pickedSet.has(key) || pickedKeys.length >= max) return;
-    onChange([...pickedKeys, key], rows);
+    setStaged([...pickedKeys, key]);
   };
 
   const removeStat = (key: string) => {
@@ -544,12 +568,12 @@ export function HeaderStatsStudio({
     const el = factRefs.current.get(key);
     if (el && !prefersReducedMotion() && dragKey === null) {
       /* The fact leaves as a movement — a brief shrink-and-fade —
-       * then the change commits and the siblings FLIP closed. */
+       * then the staged change lands and the siblings FLIP closed. */
       let done = false;
       const commit = () => {
         if (done) return;
         done = true;
-        onChange(next, rows);
+        setStaged(next);
       };
       const anim = el.animate(
         [
@@ -561,16 +585,8 @@ export function HeaderStatsStudio({
       anim.finished.then(commit).catch(commit);
       window.setTimeout(commit, 220);
     } else {
-      onChange(next, rows);
+      setStaged(next);
     }
-  };
-
-  const setRows = (next: 1 | 2) => {
-    if (next === rows) return;
-    /* Decided for the user (doctrine): dropping to one row keeps
-     * the FIRST six — the trimmed stats simply return to the
-     * collection below, unpicked, nothing lost. */
-    onChange(pickedKeys.slice(0, next * HEADER_STATS_PER_ROW), next);
   };
 
   const atCap = pickedKeys.length >= max;
@@ -586,34 +602,21 @@ export function HeaderStatsStudio({
 
   return (
     <div className="tv-hstudio">
-      {/* ================= THE STAGE ================= */}
+      {/* ================= THE PREVIEW ================= */}
       <section className="tv-hstudio-stageblock">
-        {/* Row 390 (owner, 2026-11-25): "Your Header" is a
-            title and wears the site's steel banner; the
-            bulky segmented 1/2-row pill is replaced by the
-            shared Ember toggle — OFF is 1 row, ON is 2 —
-            with the state said in words beside it. */}
+        {/* Row 489 (owner, 2026-11-30): the banner says PREVIEW
+            and the used-slots count rides its right end. The
+            six seats below are the header's own stat tile
+            boxes — picked stats with their real values,
+            unpicked seats as empty boxes. Nothing here is
+            live: the edits stage until Save. */}
         <div className="tv-panel-header">
           <h3 className="tv-panel-title">{t("home.headerStudio.stageTitle")}</h3>
-        </div>
-        <div className="tv-hstudio-stage-head">
-          <span className="tv-hstudio-live">
-            <span className="tv-hstudio-live-dot" aria-hidden="true" />
-            {t("home.headerStudio.live")}
+          <span className="tv-hstudio-slots">
+            {t("home.headerStudio.capacity")
+              .replace("{count}", String(pickedKeys.length))
+              .replace("{max}", String(max))}
           </span>
-          <div className="tv-hstudio-rows-wrap">
-            <span className="tv-hstudio-rows-label">
-              {t("home.headerStats.rows")}
-            </span>
-            <Toggle
-              checked={rows === 2}
-              onChange={(on) => setRows(on ? 2 : 1)}
-              ariaLabel={t("home.headerStats.rows")}
-            />
-            <span className="tv-hstudio-rows-state">
-              {t(rows === 2 ? "home.headerStats.row2" : "home.headerStats.row1")}
-            </span>
-          </div>
         </div>
 
         <div
@@ -621,17 +624,7 @@ export function HeaderStatsStudio({
           ref={stageRef}
           data-dragactive={dragKey !== null || undefined}
         >
-          {shownKeys.length === 0 ? (
-            <div className="tv-hstudio-empty">
-              <p className="tv-hstudio-empty-title">
-                {t("home.headerStudio.emptyTitle")}
-              </p>
-              <p className="tv-hstudio-empty-hint">
-                {t("home.headerStudio.emptyHint")}
-              </p>
-            </div>
-          ) : (
-            <div className="tv-hstudio-stage-grid" data-rows={rows}>
+            <div className="tv-hstudio-stage-grid">
               {shownKeys.map((key, i) => {
                 const def = HEADER_STAT_BY_KEY.get(key);
                 if (!def) return null;
@@ -686,33 +679,23 @@ export function HeaderStatsStudio({
                   </div>
                 );
               })}
+              {Array.from({ length: max - shownKeys.length }, (_, i) => (
+                <div
+                  key={`empty-${i}`}
+                  className="tv-hstudio-fact tv-hstudio-fact--empty"
+                  aria-hidden="true"
+                >
+                  <span className="tv-hstudio-empty-label">
+                    {t("home.headerStudio.emptySlot")}
+                  </span>
+                </div>
+              ))}
             </div>
-          )}
         </div>
 
-        <div className="tv-hstudio-capacity">
-          <div
-            className="tv-hstudio-meter"
-            aria-hidden="true"
-            data-full={atCap || undefined}
-          >
-            {Array.from({ length: max }, (_, i) => (
-              <span
-                key={i}
-                className="tv-hstudio-meter-seg"
-                data-filled={i < pickedKeys.length || undefined}
-              />
-            ))}
-          </div>
-          <span className="tv-hstudio-capacity-text">
-            {t("home.headerStudio.capacity")
-              .replace("{count}", String(pickedKeys.length))
-              .replace("{max}", String(max))}
-          </span>
-        </div>
         {atCap && (
           <p className="tv-hstudio-maxed" role="status">
-            {t(rows > 1 ? "home.headerStudio.maxedFull" : "home.headerStats.maxed")}
+            {t("home.headerStudio.maxedFull")}
           </p>
         )}
         {pickedKeys.length > 0 && (
@@ -734,32 +717,35 @@ export function HeaderStatsStudio({
         <div className="tv-hstudio-catalog-head">
           <p className="tv-hstudio-sub">{t("home.headerStudio.catalogSub")}</p>
         </div>
-        <div className="tv-hstudio-catalog-body">
-          <nav className="tv-hstudio-index" aria-label={t("home.headerStudio.catalogTitle")}>
-            {groups.map((g) => {
-              const inHeader = g.defs.filter((d) => pickedSet.has(d.key)).length;
-              const active = activeGroup?.id === g.id;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  className="tv-hstudio-index-btn"
-                  data-active={active || undefined}
-                  aria-pressed={active}
-                  onClick={() => setActiveGroupId(g.id)}
-                >
-                  <span className="tv-hstudio-index-name">{groupLabel(g.id)}</span>
-                  <span className="tv-hstudio-index-count">
-                    {inHeader > 0 ? (
-                      <span className="tv-hstudio-index-inheader">{inHeader} · </span>
-                    ) : null}
-                    {g.defs.length}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-          {activeGroup && (
+        <SideList
+          listLabel={t("home.headerStudio.catalogTitle")}
+          list={groups.map((g) => {
+            const inHeader = g.defs.filter((d) => pickedSet.has(d.key)).length;
+            const active = activeGroup?.id === g.id;
+            return (
+              <SideListRow
+                key={g.id}
+                selected={active}
+                onSelect={() => setActiveGroupId(g.id)}
+                title={groupLabel(g.id)}
+                sub={t(
+                  g.defs.length === 1
+                    ? "home.headerStudio.groupStat"
+                    : "home.headerStudio.groupStats",
+                ).replace("{count}", String(g.defs.length))}
+                trailing={
+                  inHeader > 0
+                    ? t("home.headerStudio.groupInHeader").replace(
+                        "{count}",
+                        String(inHeader),
+                      )
+                    : undefined
+                }
+              />
+            );
+          })}
+          panel={
+            activeGroup && (
             <div className="tv-hstudio-pane" key={activeGroup.id}>
               <div className="tv-hstudio-pane-head">
                 <h4 className="tv-hstudio-pane-title">
@@ -800,42 +786,28 @@ export function HeaderStatsStudio({
                           )}
                         </span>
                       </span>
-                      <button
-                        type="button"
-                        className="tv-hstudio-card-btn"
-                        aria-pressed={picked}
-                        aria-label={(picked
+                      {/* Row 489 (owner, 2026-11-30): the
+                          sitewide toggle switch turns the stat
+                          on or off — no more Add/Remove button. */}
+                      <Toggle
+                        checked={picked}
+                        disabled={capped}
+                        ariaLabel={(picked
                           ? t("home.headerStudio.removeStat")
                           : t("home.headerStudio.addStat")
                         ).replace("{label}", label)}
-                        disabled={capped}
-                        onClick={() =>
-                          picked ? removeStat(def.key) : addStat(def.key)
+                        onChange={(on) =>
+                          on ? addStat(def.key) : removeStat(def.key)
                         }
-                      >
-                        <span
-                          className={
-                            picked
-                              ? "tv-list-remove-btn tv-hstudio-disc"
-                              : "tv-list-add-btn tv-hstudio-disc"
-                          }
-                          aria-hidden="true"
-                        >
-                          {picked ? "−" : "+"}
-                        </span>
-                        <span>
-                          {picked
-                            ? t("home.headerStudio.remove")
-                            : t("home.headerStudio.add")}
-                        </span>
-                      </button>
+                      />
                     </div>
                   );
                 })}
               </div>
             </div>
-          )}
-        </div>
+            )
+          }
+        />
       </section>
     </div>
   );

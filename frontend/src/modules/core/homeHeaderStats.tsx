@@ -37,7 +37,9 @@ import { getStatusSummary } from "../truck-accounts/api";
 
 export const HEADER_STATS_KEY = "header_stats";
 export const HEADER_STATS_PER_ROW = 6;
-export const HEADER_STATS_MAX = 12;
+/* One row only (owner, 2026-11-30): the 2-rows option is
+ * removed — the title box holds at most 6 stats. */
+export const HEADER_STATS_MAX = 6;
 
 export interface HeaderStatContext {
   /** Server-computed values (staff stats with no module read). */

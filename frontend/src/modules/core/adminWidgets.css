@@ -60,19 +60,36 @@
  * micro-labels for tile labels, bright values, hairline
  * dividers, pills in their own column. */
 
-.tv-panel-hero {
+/* Row 483 (owner, 2026-11-30): the overview widget's top row —
+ * the "new in the last 30 days" line and the window buttons,
+ * riding above the hero. */
+/* Row 490: the overview hero's two lines — line 1 carries the
+ * label at the left and the buttons + week pill at the right;
+ * line 2 carries the number with its sub-line beside it. */
+.tv-panel-heroline1 {
   display: flex;
+  align-items: center;
   gap: var(--space-3, 1rem);
-  align-items: flex-start;
-  justify-content: space-between;
   flex-wrap: wrap;
+  margin-bottom: var(--space-2);
 }
 
-.tv-panel-hero-main {
+.tv-panel-heroline1-right {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.tv-panel-heroline1 .tv-panel-tabs {
+  margin-top: 0;
+}
+
+.tv-panel-heroline2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3, 1rem);
+  flex-wrap: wrap;
 }
 
 .tv-panel-hero-label,
@@ -97,13 +114,6 @@
 .tv-panel-tile-sub {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-}
-
-.tv-panel-hero-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
 }
 
 .tv-panel-spark {

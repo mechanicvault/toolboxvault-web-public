@@ -602,16 +602,17 @@ export default function ToolListPage() {
   function cardLending(kind: "tool" | "battery", id: string): RowLending | null {
     const row = lendMap?.get(`${kind}:${id}`);
     if (!row) return null;
-    // Sweep B2-F6: the list pill carries the borrower — the whole
-    // point of the pill — in the short form ("Checked out to …",
-    // no due-date suffix; the item page's strip keeps the full
-    // sentence). The pill wraps inside its cell instead of
-    // ellipsizing the name away, and the full standing text rides
-    // as its hover title. Overdue still says so.
+    // The list pill says the state only — "Checked out", never who
+    // has it (owner, 2026-11-29, overruling sweep B2-F6's
+    // borrower-on-the-pill call: the named pill wrapped onto two
+    // lines and read as clutter). The full standing text (borrower,
+    // due date, overdue) rides as the pill's hover title, and the
+    // item page's strip keeps the full sentence. Overdue is carried
+    // by the pill's red frame and tone (row 456).
     const chip =
       row.state === "requested"
         ? `Requested by ${row.borrower_name}`
-        : `Checked out to ${row.borrower_name}${row.overdue ? " · overdue" : ""}`;
+        : t("inventory.status.checkedOut");
     return {
       chip,
       title: standingText(row),

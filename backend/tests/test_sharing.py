@@ -444,13 +444,16 @@ def test_preview_includes_only_shared_items(client, db, user_a):
     assert [item["name"] for item in preview] == ["Shared"]
 
 
-# -- inventory belongs to mechanics ---------------------------------------------
+# -- inventory belongs to mechanics and shops ----------------------------------
+# Row 435 (owner ruling, 2026-11-29): shops hold Inventory
+# for their tier too — the gate admits mechanic + shop
+# seats; dealer / insurer / typeless seats stay refused.
 
 
 @pytest.mark.parametrize(
     ("account_types", "expected"),
     [
-        ([SHOP], 403),
+        ([SHOP], 200),
         ([DEALER], 403),
         ([INSURANCE], 403),
         ([], 403),

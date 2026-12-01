@@ -219,8 +219,16 @@ def test_unchanged_official_flyer_rolls_its_window_forward(
     from app.modules.catalog import manuals
 
     _official_company(db, "https://mac.example/flyer.pdf", "Mac Tools")
+    # The served bytes must be byte-stable across both pulls:
+    # _pdf_bytes() embeds pdfium's per-second creation stamp,
+    # so regenerating per call makes an "unchanged" flyer hash
+    # differently whenever the two pulls straddle a second
+    # boundary (nightly-gate flake, 2026-11-30). A real
+    # publisher's unchanged file is byte-identical; serve one
+    # generated payload for both pulls.
+    payload = _pdf_bytes()
     monkeypatch.setattr(
-        manuals, "_download", lambda url: (_pdf_bytes(), "application/pdf")
+        manuals, "_download", lambda url: (payload, "application/pdf")
     )
     summary = flyer_service.run_standing_pulls(db, today=TODAY)
     assert "official links: 1 posted" in summary

@@ -69,15 +69,26 @@ def _finish(
     request: Request | None = None,
     next_path: str | None = None,
 ) -> RedirectResponse:
-    # Teaser gate: social
+    # Registration gate: social
     # find-or-create is an account-creation door like any other,
-    # and it asks the gate the same question the email door asks —
-    # not WHETHER this browser may create an account, but at what
-    # RUNG: the unlock cookie (riding the provider round trip like
-    # any same-site cookie) earns a normal account; without it a
-    # NEW account is born on the downloads level. An EXISTING
-    # account is a sign-in, not a creation — its rung never moves
-    # here (resolve_oauth_user applies `tier` only on creation).
+    # and it asks the gate the same question the email door asks.
+    # While registrations are closed (owner order, 2026-11-30),
+    # a NEW account needs the unlock cookie (riding the provider
+    # round trip like any same-site cookie); without one the
+    # would-be registrant lands on the signup page, where the
+    # under-construction warning and the code field live. An
+    # EXISTING account is a sign-in, not a creation — it is
+    # never gated here, and its rung never moves
+    # (resolve_oauth_user applies `tier` only on creation).
+    if (
+        request is not None
+        and service.get_user_by_email(db, identity["email"]) is None
+        and not teaser.signup_permitted(db, request)
+    ):
+        return RedirectResponse(
+            url=f"{settings.app_base_url}/signup",
+            status_code=status.HTTP_302_FOUND,
+        )
     birth_tier = (
         teaser.signup_tier(db, request) if request is not None else "normal"
     )

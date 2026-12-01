@@ -42,50 +42,62 @@ export function AdminOverviewWidget({
     >
       {data && tiles && (
         <>
-          {optBool(settings, "showHero", true) && (
-            <div className="tv-panel-hero">
-              <div className="tv-panel-hero-main">
-                <span className="tv-panel-hero-label">
-                  {t("home.panel.totalUsers")}
-                </span>
-                <span className="tv-panel-hero-value">
-                  {fmtNum(data.users_total)}
-                </span>
-                <span className="tv-panel-hero-sub">
-                  {t("home.panel.newIn30").replace(
-                    "{count}",
-                    fmtNum(data.new_last_30_days),
-                  )}
-                </span>
+          {/* Row 490 (owner, 2026-11-30 — supersedes the row
+              483 top row): the hero is two lines. Line 1: the
+              TOTAL USERS label at the left; the window buttons
+              all the way to the right, with the new-this-week
+              pill after them. Line 2: the number, with the
+              "new in the last 30 days" line beside it. The
+              buttons steer the tiles, so their row renders even
+              when the hero is switched off. */}
+          <div className="tv-panel-heroline1">
+            {optBool(settings, "showHero", true) && (
+              <span className="tv-panel-hero-label">
+                {t("home.panel.totalUsers")}
+              </span>
+            )}
+            <div className="tv-panel-heroline1-right">
+              <div className="tv-panel-tabs" role="tablist">
+                {(["today", "last_7_days", "last_30_days"] as PanelWindow[]).map(
+                  (w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      role="tab"
+                      aria-selected={window === w}
+                      className="tv-panel-tab"
+                      data-active={window === w}
+                      onClick={() => setWindow(w)}
+                    >
+                      {w === "today"
+                        ? t("home.panel.today")
+                        : w === "last_7_days"
+                          ? t("home.panel.days7")
+                          : t("home.panel.days30")}
+                    </button>
+                  ),
+                )}
               </div>
-              <div className="tv-panel-hero-side">
+              {optBool(settings, "showHero", true) && (
                 <span className="tv-panel-chip" data-tone="good">
                   +{fmtNum(data.new_last_7_days)} {t("home.panel.thisWeek")}
                 </span>
-              </div>
+              )}
+            </div>
+          </div>
+          {optBool(settings, "showHero", true) && (
+            <div className="tv-panel-heroline2">
+              <span className="tv-panel-hero-value">
+                {fmtNum(data.users_total)}
+              </span>
+              <span className="tv-panel-hero-sub">
+                {t("home.panel.newIn30").replace(
+                  "{count}",
+                  fmtNum(data.new_last_30_days),
+                )}
+              </span>
             </div>
           )}
-          <div className="tv-panel-tabs" role="tablist">
-            {(["today", "last_7_days", "last_30_days"] as PanelWindow[]).map(
-              (w) => (
-                <button
-                  key={w}
-                  type="button"
-                  role="tab"
-                  aria-selected={window === w}
-                  className="tv-panel-tab"
-                  data-active={window === w}
-                  onClick={() => setWindow(w)}
-                >
-                  {w === "today"
-                    ? t("home.panel.today")
-                    : w === "last_7_days"
-                      ? t("home.panel.days7")
-                      : t("home.panel.days30")}
-                </button>
-              ),
-            )}
-          </div>
           <div className="tv-panel-tiles">
             {optBool(settings, "showPaying", true) && (
               <div className="tv-panel-tile">

@@ -104,19 +104,6 @@ interface AppShellProps {
    * cluster. */
   userMenu?: ReactNode;
   /**
-   * TESTING (owner order, 2026-11-08): the header Testing item.
-   * The app builds it (lazy, from src/testing) ONLY for
-   * signed-in users and the shell seats it at the left of the
-   * header bar's right cluster in both full layouts. The bare
-   * front doors render no header bar at all, so it never
-   * appears there. It began as the landing-test options
-   * dropdown; since the winner's promotion it is a plain link
-   * straight to the landing page, kept for future test
-   * programs. Delete this prop, the two render sites, and
-   * src/testing together if the owner retires the item.
-   */
-  testingMenu?: ReactNode;
-  /**
    * DOWNLOADS (owner order, 2026-11-09): the plain header
    * link form of the registry's Downloads item, built by the
    * app from that entry. Signed in, the rail carries the item
@@ -204,7 +191,6 @@ export function AppShell({
   panelLabel,
   headerRight,
   userMenu,
-  testingMenu,
   downloadsLink,
   railPinned,
   preSetup,
@@ -264,11 +250,11 @@ export function AppShell({
   );
 
   /* The brand plate (Home + Header program, owner 2026-10-24;
-   * Phase E same day): the spinning-logo plate + logo text from
-   * the past layout, at the FAR LEFT of the header bar on every
-   * page — signed in and signed out alike (Phase E supersedes
-   * the centered seat). The rail's own compact brand row is
-   * retired, and this plate is the brand. */
+   * Phase E same day): the spinning-logo plate + logo text.
+   * Seat: the far left of the header bar in both shells —
+   * the signed-out strip header, and (row 465, owner
+   * 2026-11-29) the full-width signed-in header, at the same
+   * size in both seats. */
   const brandPlate = (
     <Link to="/" className="tv-brandplate" aria-label={`${brandLabel} — home`}>
       <span className="tv-brandplate-mark" aria-hidden="true">
@@ -335,7 +321,6 @@ export function AppShell({
             <HeaderThemeControls />
             <div className="tv-topbar-right">
               {downloadsLink}
-              {testingMenu}
               {headerRight}
               {userMenu}
             </div>
@@ -355,18 +340,32 @@ export function AppShell({
     <div className="tv-shell">
       <AppStoreBar />
       <ConstructionBanner />
-      {/* Shell geometry (owner 2026-10-24; Phase C same day):
-       * the RAIL is the frame's first column and the PANEL its
-       * second — both start at the very top of the frame and run
-       * the full height; the header bar no longer spans the page
-       * and shoves everything down. The header keeps its exact
-       * height, contents, and order, but lives in the main column
-       * to the panel's right; its brand plate sits at the bar's
-       * far left, against that column's edge (Phase E). On
-       * phones the frame stacks in visual order: menubar strip
-       * first, then the header, then panel, then content (the
-       * phone media query re-orders the flex children — see
-       * railsteel.css). */}
+      {/* Shell geometry (row 465, owner 2026-11-29; supersedes
+       * the 2026-10-24 Phase C seat): the HEADER BAR spans the
+       * full width at the top — the brand plate back at its far
+       * left, in the top-left corner — and the frame (menubar,
+       * panel, main column) hangs below it. The Phase C seat
+       * (header inside the main column, stopping at the
+       * menubar) left a solid seam line at the bar's left end
+       * that the owner called out; the bar now runs unbroken
+       * from edge to edge, the same shape the signed-out strip
+       * header always had. On phones the stack follows the
+       * same model: header first, then the menubar strip,
+       * panel, and content. */}
+      <header className="tv-topbar">
+        <div className="tv-topbar-inner">
+          {brandPlate}
+          {/* The header theme cluster (owner, 2026-11-12):
+           * centered in the bar — see HeaderThemeControls. */}
+          <HeaderThemeControls />
+          <div className="tv-topbar-right">
+            <HeaderCluster
+              preSetup={preSetup}
+              userMenu={userMenu}
+            />
+          </div>
+        </div>
+      </header>
       <div className="tv-frame">
         <nav
           className="tv-rail"
@@ -378,8 +377,7 @@ export function AppShell({
            * seated here (avatar + identity + the account menu
            * trigger) is removed on the owner's word: the account
            * menu's door is the person icon in the header cluster
-           * now, beside the Help ?. Nothing else takes this
-           * slot — no gap, no dead zone. */}
+           * now, beside the Help ?. */}
           <div className="tv-rail-nav">
             {navItems.map((item) => {
               const icon = (
@@ -494,21 +492,6 @@ export function AppShell({
           </aside>
         )}
         <div className="tv-main-col">
-          <header className="tv-topbar">
-            <div className="tv-topbar-inner">
-              {brandPlate}
-              {/* The header theme cluster (owner, 2026-11-12):
-               * centered in the bar — see HeaderThemeControls. */}
-              <HeaderThemeControls />
-              <div className="tv-topbar-right">
-                {testingMenu}
-                <HeaderCluster
-                  preSetup={preSetup}
-                  userMenu={userMenu}
-                />
-              </div>
-            </div>
-          </header>
           <div className="tv-body tv-body--rail">
             <div className="tv-content-col">
               <main className="tv-main">

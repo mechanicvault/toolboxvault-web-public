@@ -79,6 +79,10 @@ export function fetchLandingConfigShared(): Promise<LandingConfig> {
  *  moment an unlock lands. */
 export interface SignupGate {
   teaser_mode: boolean;
+  /* Registrations open to the public (the signup.open switch,
+   * decoupled from the teaser on 2026-11-30): false + no
+   * unlock = the signup page's locked state. */
+  registrations_open: boolean;
   unlocked: boolean;
   /* Row 383: the Turnstile site key for the signup form's bot
    * check — empty when the check is not armed (no widget). */

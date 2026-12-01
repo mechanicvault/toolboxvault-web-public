@@ -446,6 +446,20 @@ a.lt-cb-door:hover {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.88) 55%);
   color: #f4f2ee;
 }
+/* Row 492 (owner, 2026-11-30): expanded, the body grows to
+ * hold the title, pitch and full bullet list — and its top
+ * half sat in the gradient's transparent zone, white copy
+ * straight over the bright photo, unreadable. While a lane
+ * is hovered or focused (the only states that show the full
+ * copy), the scrim becomes a full-coverage dark wash, so
+ * every line of copy sits on near-black whatever the photo
+ * is doing; the photo still ghosts through, the card keeps
+ * its photo feel. The collapsed seat keeps the soft
+ * gradient above. */
+.lt-cb-lane:hover .lt-cb-lane-body,
+.lt-cb-lane:focus-within .lt-cb-lane-body {
+  background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.94) 45%);
+}
 .lt-cb-lane-body h3 {
   margin: 0 0 5px;
   font-size: 17px;

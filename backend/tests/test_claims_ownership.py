@@ -384,13 +384,14 @@ def test_shop_write_attempts_on_employee_items_are_refused(
     client, db, shop, employee, crew
 ):
     tool = _tool(db, employee, purchase_price=Decimal("100.00"))
-    # The pure shop seat doesn't even hold the inventory module
-    # (its seeded defaults are the mechanic group) — the gate
-    # itself refuses before any item is addressed.
+    # The pure shop seat holds the inventory module since row
+    # 435 (owner ruling, 2026-11-29: shops get Inventory), so
+    # the module gate no longer refuses it — ownership does:
+    # the employee's item doesn't exist for the shop seat.
     response = client.get(
         f"/api/inventory/{tool.id}", headers=auth_headers(shop)
     )
-    assert response.status_code == 403
+    assert response.status_code == 404
     # A shop owner who also holds the mechanic group (the common
     # real shape — the owner wrenches too) gets the owner-scope
     # answer: the employee's item doesn't exist for them — not

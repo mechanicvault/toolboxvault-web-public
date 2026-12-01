@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   BrowserRouter,
   Link,
@@ -28,7 +28,7 @@ import CanonicalTag from "./components/CanonicalTag";
 import PageTitleTag from "./components/PageTitleTag";
 import SchemaTag from "./components/SchemaTag";
 import { NavTrailProvider } from "./lib/navTrail";
-import { api, TOKEN_KEY } from "./lib/api";
+import { TOKEN_KEY } from "./lib/api";
 import {
   AlertCountsProvider,
   TabBadgesProvider,
@@ -37,10 +37,7 @@ import {
 } from "./lib/alertCounts";
 import { useNavBadges } from "./lib/useNavBadges";
 import { SIDE_PANEL_ENABLED } from "./lib/shellFlags";
-import {
-  accountTypeSummary,
-  staffTier,
-} from "./modules/core/accountTypes";
+import { accountTypeSummary } from "./modules/core/accountTypes";
 import { AuthProvider, useAuth } from "./modules/core/AuthContext";
 import {
   groupLayerWaived,
@@ -65,21 +62,6 @@ import {
 import { ThemeProvider } from "./theme/ThemeContext";
 import { MODULES } from "./modules/registry";
 import { LocaleProvider, useNavLabel, useT } from "./i18n/LocaleContext";
-
-/**
- * TESTING (owner order, 2026-11-08): the header Testing item
- * lives in src/testing and is LAZY, so a signed-out visitor
- * never downloads a byte of it (the item renders only for a
- * signed-in STAFF account — god / moderator_admin /
- * moderator, owner order 2026-11-09). It began as the landing-test options
- * dropdown; the tests ended with Option 1's promotion to the
- * official landing page, and the item is now a plain link
- * straight to the landing page ("/landing"), kept in the
- * header for future test programs. Delete this import, the
- * testingMenu node below, and the AppShell prop together if
- * the owner ever retires the item for good.
- */
-const TestingMenu = lazy(() => import("./testing/TestingMenu"));
 
 /**
  * The PUBLIC module family (per-user module switches, 2026-10-24):
@@ -539,7 +521,7 @@ function SettingsSidebarTree({
  * enforce sign-in either way.
  */
 function Shell() {
-  const { user, loading, refreshUser } = useAuth();
+  const { user, loading } = useAuth();
   const { plan: onboardingPlan } = useOnboarding();
   /* Pre-setup (sweep 10-F3): a wizard-flow account that has not
    * picked its type yet. The header cluster holds its bell and
@@ -714,14 +696,13 @@ function Shell() {
       });
     }
   }
-  // (The Testing disclosure that used to sit here — the 2026-10-23
-  // design-concept previews — was removed on the owner's word,
-  // 2026-10-25: nav entry, panel, routes, and the whole
-  // src/testing tree. The NEW Testing program (landing-page
-  // tests, owner 2026-11-08) lives in the header bar instead —
-  // see the testingMenu node below. Its variant routes retired
-  // with the winner's promotion the same day; the /testing
-  // paths now redirect to the landing page.)
+  // (The Testing programs that used to sit here are both gone:
+  // the 2026-10-23 design-concept previews were removed on the
+  // owner's word 2026-10-25, and the 2026-11-08 landing-page
+  // Testing link — header first, then the menubar — was deleted
+  // on the owner's word 2026-11-30 when the teaser came down
+  // and the landing page became publicly visible on its own.
+  // The /testing paths redirect to the landing page.)
   // In tree mode the ONE left column shows the settings tree
   // instead of the main nav (signed-in only — signed out there is
   // no sidebar at all). Tree mode is the Settings switch's
@@ -757,36 +738,13 @@ function Shell() {
       : resolvedPanel;
   const panelContent = routePanel?.content;
   const panelLabel = routePanel?.label;
-  /* Rail pin (widget options Wave 1, owner design 2026-11-02):
-   * the choice lives with the ACCOUNT (/me rail_pinned), like
-   * the appearance triple — set once, pinned on every device.
-   * The toggle applies locally at once (the rail must answer
-   * the tap), then saves through PATCH /me and resyncs from
-   * the account; a failed save falls back to the account's
-   * value. The local override clears whenever the account's
-   * value moves, so the account stays the source of truth. */
-  const [railPinLocal, setRailPinLocal] = useState<boolean | null>(null);
-  useEffect(() => {
-    setRailPinLocal(null);
-  }, [user?.rail_pinned]);
-  // An unset preference (rail_pinned NULL — every new account)
-  // starts pinned so the menu shows its labels while a member
-  // learns the site (sheet row 108); the stored choice rules
-  // from the first toggle on.
-  const railPinned = railPinLocal ?? (user?.rail_pinned ?? true);
-  const toggleRailPin = () => {
-    const next = !railPinned;
-    setRailPinLocal(next);
-    void api("/core/me", {
-      method: "PATCH",
-      body: JSON.stringify({ rail_pinned: next }),
-    })
-      .then(() => refreshUser())
-      .catch(() => {
-        setRailPinLocal(null);
-        void refreshUser();
-      });
-  };
+  /* Rail pin RETIRED (owner, 2026-11-30): the left menu is
+   * always open — there is no option to shut it, and the pin
+   * row under the user icon is removed with the toggle. The
+   * rail simply renders pinned on every account and device;
+   * the stored rail_pinned preference no longer decides
+   * anything. */
+  const railPinned = true;
   /* The header gear's Site settings tree RETIRED (owner,
    * 2026-11-13): the gear is gone from the header, and with it
    * the registry-built leaf list that fed its disclosure tree.
@@ -795,19 +753,6 @@ function Shell() {
    * (see HeaderUserMenu). The settings registry still drives
    * the Settings page itself and this menu's ACCOUNT links;
    * nothing about the sections changed, only the tree's seat. */
-  /* TESTING (owner, 2026-11-08; staff-only 2026-11-09): the
-   * header Testing link renders ONLY for staff accounts —
-   * god, moderator_admin, moderator (accountTypes.staffTier).
-   * Everyone else (normal, the downloads level, beta-flagged
-   * accounts) and signed-out visitors never see it: the node
-   * never exists for them and the lazy chunk is never
-   * requested. The Suspense fallback is null (the cluster
-   * simply gains the item when its small chunk lands). */
-  const testingMenu = user && staffTier(user) ? (
-    <Suspense fallback={null}>
-      <TestingMenu />
-    </Suspense>
-  ) : null;
   /* DOWNLOADS (owner order, 2026-11-09): Downloads is a main
    * nav item — signed in, the RAIL carries it straight from
    * the registry (core-downloads). Signed out there is no
@@ -874,10 +819,9 @@ function Shell() {
       userMenu={
         <HeaderUserMenu
           railPinned={railPinned}
-          onToggleRailPin={toggleRailPin}
+          onToggleRailPin={undefined}
         />
       }
-      testingMenu={testingMenu}
       downloadsLink={downloadsLink}
       railPinned={railPinned}
       preSetup={preSetup}
